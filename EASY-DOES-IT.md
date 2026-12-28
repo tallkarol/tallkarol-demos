@@ -59,8 +59,23 @@ The public link is a fictional example. There is no enterprise sign-in or schedu
 - **GA4 Realtime** reports the demo property's last 30 minutes across visitors. Ask “What did GA4 actually count?” The lead event is `generate_lead`. A `quote_start` is a form opening. Totals can lag, and a count cannot identify a person. Match the submission to the receipt with the lead ID in the first-party records.
 - **Tag Manager** shows the published configuration. Ask “Which GTM tag and trigger handle a submitted quote?” A configured tag, a loaded container and a processed GA4 event are separate checks.
 - **Search Console** reads the exact mover page. Ask “Why doesn't a paid test show up in organic Search Console clicks?” The site requests no indexing. An empty result means no rows were returned for that date range.
-- **AI** uses Gemini Flash and Flash-Lite through Vercel AI Gateway. An investigation can ask for more records after reading the first results. The server validates filters, computes figures and checks numeric references. Inspect the selected rows, scope and interpretation before using an answer. Historical leads have request IDs, no household identifier or payment record. The separate live quote walkthrough still uses guided record checks.
-- **Limits** are four model steps, six record queries and six calculations per question. There are 30 questions per visitor and 150 model calls across the demo per day, with separate provider limits. A question can use several calls. If the gateway is busy or an answer fails validation, use the evidence or retry later. The analyst cannot make changes, run arbitrary code, or choose another account.
+- **Investigation** uses Vercel AI Gateway. Each analyst can query more records after reading the first results. The server validates filters, computes figures and checks numeric references. Look for the provider label on each reply. A shared link recreates historical tables only. It carries no model endorsement. The separate live quote walkthrough uses guided record checks.
+- **Limits** are four steps, six record queries and six calculations per analyst, plus one review step per reviewer. The hosted demo allows 30 questions per visitor and 150 model calls across the demo per day. Providers have separate quotas. If a review fails, inspect the records or retry later. The analyst cannot change records, execute arbitrary code or select another account.
+
+## How to tell which version is running
+
+The public build at `c5bbaa7` labels its historical answers **Gemini**. It checks numeric references but has no second review. The changes on this branch add two modes. Deployment and gateway access are separate steps.
+
+| Server environment | What a successful review shows | What runs |
+| --- | --- | --- |
+| `EDI_VERIFICATION=gemini` or unset | Gemini · second review | Gemini 2.5 Flash and Flash-Lite investigate. Flash checks the answer in a fresh context. Up to five calls. |
+| `EDI_VERIFICATION=astra-fable` | Astra × Fable | GPT-6.3 Astra and Claude Fable 5.1 investigate separately. Both review the candidates. Up to ten calls. Both models require gateway access. |
+
+Each review starts with the question, selected filters, limited follow-up context, evidence coverage, draft answers and server-recomputed records including counts and denominators. A live read is shared within the question. Reviewers must support the same candidate with valid references. If the review fails or the reviewers disagree, the conclusion is withheld. Dual mode never substitutes Gemini. Under **Inspect calculations**, expand **What the review checked** to see each reviewer's sources. Agreement can still miss a misleading interpretation. Check the evidence before making a decision.
+
+For private evaluation, run `node scripts/edi/review.cjs questions.json results-directory` from the demo repository using signed-in local Codex and Claude CLIs. Supply a JSON array of pairs such as `[["Which market had the most requests?",false],["How many of those booked?",true]]` and an unused output path. Use fictional questions only. Default batch size is one. An optional final argument from 1 to 8 groups independent transcripts by model and role for synthetic evaluations. Grouping and local timeouts differ from a hosted request. Grade the first saved responses, including any outages. Keep retries separate. This adapter is excluded from deployment. Never copy subscription credentials to a server.
+
+Run `node scripts/edi/verify-review.cjs` for offline agreement and failure checks and `node scripts/edi/verify-queries.cjs` for independent calculation checks. Validate an actual answer and its reviewer references through the intended hosted endpoint before describing dual review as live.
 
 ## Operator notes
 

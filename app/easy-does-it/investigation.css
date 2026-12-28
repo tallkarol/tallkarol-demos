@@ -965,3 +965,6 @@
  .invest .dialogue:has(.turn){height:auto;max-height:390px}
  .invest .turn .refs button{min-height:36px}
 }
+.invest .verification{margin-top:12px;background:#eef5f0;padding:2px 15px;border-radius:10px;overflow-wrap:anywhere;line-height:1.55}
+.invest .verification p{margin:0 0 12px;color:#294a44}
+.invest .verification ul{list-style:disc;margin:4px 0 14px;padding-left:22px;font-variant-numeric:tabular-nums}

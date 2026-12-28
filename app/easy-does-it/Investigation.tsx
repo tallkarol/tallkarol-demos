@@ -1028,7 +1028,7 @@ export default function Investigation({
             )}
             {busy && (
               <div className="working">
-                <RefreshCw size={18} /> Investigating the records…
+                <RefreshCw size={18} /> Investigating and checking the evidence…
               </div>
             )}
           </div>
@@ -1049,7 +1049,7 @@ export default function Investigation({
               <ArrowUp size={19} />
             </button>
           </form>
-          <small className="aihelp">Fictional questions only · Check the calculations</small>
+          <small className="aihelp">Fictional questions only · Review the evidence</small>
         </section>
       </div>
       <section className="evidence" ref={evidence}>

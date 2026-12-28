@@ -18,6 +18,13 @@ function save(filename: string, rows: (number | string)[][]) {
 export function Workpaper({ analysis }: { analysis: Analysis }) {
   const { book } = analysis
   const sheet = makeSheet(book)
+  const review = analysis.verification
+  const readings = Object.fromEntries(
+    (analysis.live ?? []).map((line) => {
+      const split = line.indexOf(" · ")
+      return [line.slice(0, split), line.slice(split + 3)]
+    }),
+  )
   const [selected, select] = useState("A1")
   const [prior, showPrior] = useState(false)
   return (
@@ -26,6 +33,45 @@ export function Workpaper({ analysis }: { analysis: Analysis }) {
         <h3>Investigation evidence</h3>
         <span>Case records · Read only</span>
       </div>
+      {review && (
+        <details className="raw verification">
+          <summary>
+            {review.status === "agreed" ? "What the review checked" : "Why the conclusion was withheld"}
+          </summary>
+          {review.status !== "agreed" ? (
+            <p>
+              {review.status === "offline"
+                ? "A required check did not finish."
+                : "The reviewers could not support a common answer."}{" "}
+              The rows below are available for inspection.
+            </p>
+          ) : (
+            <>
+              <p>
+                The server recalculated the figures.{" "}
+                {review.reviewers.length === 2
+                  ? "Both models reviewed the same conclusion independently."
+                  : "A separate Gemini pass compared the draft with the evidence."}{" "}
+                Confirm the filters and definitions before acting.
+              </p>
+              {review.references.map((refs, i) => (
+                <div key={i}>
+                  <strong>{review.reviewers[i]}</strong>
+                  <ul>
+                    {refs.map((ref, k) => (
+                      <li key={k}>
+                        {ref === "coverage"
+                          ? "Data coverage and missing records"
+                          : ref + " · " + (sheet.values[ref] ?? readings[ref] ?? "Scenario input")}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </>
+          )}
+        </details>
+      )}
       {sheet.formulas.length > 0 && (
         <div className="arithmetic">
           {sheet.formulas.map((f) => (
