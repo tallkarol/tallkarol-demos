@@ -1,0 +1,44 @@
+{
+  "ga4": {
+    "title": "GA4 Realtime",
+    "status": "Snapshot",
+    "summary": "Saved 30-minute window ending at the UTC time below. Includes all demo visitors. Use the live trace for this visit.",
+    "values": {
+      "Property": "571785493",
+      "Stream": "G-5FMVPB1Z24",
+      "page_view": 1,
+      "quote_start": 1,
+      "estimate_view": 1,
+      "generate_lead": 1,
+      "crm_received": 1,
+      "Checked (UTC)": "2026-12-28 16:06:06"
+    }
+  },
+  "gtm": {
+    "title": "Tag Manager",
+    "status": "Snapshot",
+    "summary": "Published configuration at the time checked. A configured trigger alone cannot prove delivery.",
+    "values": {
+      "Container": "GTM-TJ3HKKQK",
+      "Version": "2",
+      "Easy Does It - GA4 stream": "G-5FMVPB1Z24",
+      "Easy Does It - quote and CRM events": "G-5FMVPB1Z24",
+      "Event tag → trigger": "Easy Does It - quote and CRM events → Quote steps only",
+      "Stream initialization": "Easy Does It - GA4 stream",
+      "Quote steps only": "^(quote_start|estimate_view|generate_lead|crm_received)$",
+      "Checked (UTC)": "2026-12-28 16:06:06"
+    }
+  },
+  "search": {
+    "title": "Search Console",
+    "status": "Snapshot",
+    "summary": "No organic search rows for this noindex page. Paid test visits do not create organic search clicks.",
+    "values": {
+      "Page": "https://demos.tallkarol.com/easy-does-it/index.html",
+      "Dates (PT)": "2026-11-28 to 2026-12-25",
+      "Clicks": "No rows",
+      "Impressions": "No rows",
+      "Checked (UTC)": "2026-12-28 16:06:06"
+    }
+  }
+}

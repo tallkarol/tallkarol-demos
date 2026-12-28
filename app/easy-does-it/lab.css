@@ -1,0 +1,786 @@
+@font-face {
+  font-family: Easy;
+  src: url("/easy-does-it/fonts/fraunces.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+.edi {
+  --brand: #006965;
+  --ink: #112c29;
+  --aqua: #63d8c6;
+  --surface: #fffefa;
+  --line: #dedfd6;
+  --sub: #576862;
+  --wash: #edf5ef;
+  --gold: #ffbf43;
+  background: #f6f5ee;
+  color: var(--ink);
+  font:
+    500 15px/1.53 var(--font-tk-body),
+    sans-serif;
+  min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
+}
+.edi .bound {
+  width: min(1190px, 91vw);
+  margin: auto;
+}
+.edi .bar {
+  background: #102826;
+  color: #fffefa;
+}
+.edi .bar .bound,
+.edi nav,
+.edi .bar button,
+.edi .word,
+.edi .line,
+.edi .bold,
+.edi .eyeline,
+.edi .heading,
+.edi .quiet,
+.edi .switch,
+.edi .links,
+.edi footer,
+.edi .respond,
+.edi .follow,
+.edi .hints button,
+.edi .working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edi .bar .bound,
+.edi .line,
+.edi .heading,
+.edi footer {
+  justify-content: space-between;
+}
+.edi .bar .bound {
+  min-height: 74px;
+}
+.edi button,
+.edi select,
+.edi summary {
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+.edi button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.edi button:focus-visible,
+.edi a:focus-visible,
+.edi summary:focus-visible,
+.edi select:focus-visible {
+  outline: 3px solid #d88a26;
+  outline-offset: 3px;
+}
+.edi .word {
+  font: 800 21px var(--font-tk-display);
+  letter-spacing: -0.05em;
+  gap: 0;
+}
+.edi .word > span {
+  color: var(--aqua);
+}
+.edi .mark,
+.edi .spark,
+.edi .compose form button,
+.edi .switch button {
+  display: inline-grid;
+  place-items: center;
+}
+.edi .mark {
+  margin-right: 8px;
+  transform: rotate(-8deg);
+}
+.edi nav {
+  gap: 4px;
+}
+.edi .bar button {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 20px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #c1d5cd;
+}
+.edi .bar button.on,
+.edi .bar button:hover {
+  background: #26433f;
+  color: #fffefa;
+}
+.edi button.share {
+  color: var(--aqua);
+  border: 1px solid #56736b;
+}
+.edi .eyeline {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sub);
+  gap: 10px;
+}
+.edi .eyeline img {
+  width: 21px;
+}
+.edi i {
+  height: 4px;
+  width: 4px;
+  background: #a0afa9;
+  border-radius: 50%;
+}
+.edi .heading {
+  padding: clamp(23px, 3vw, 40px) 0 25px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.edi h1,
+.edi h2 {
+  font-family: var(--font-tk-display);
+  font-weight: 650;
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+}
+.edi h1 {
+  font-size: clamp(32px, 3.2vw, 45px);
+  margin-top: 11px;
+  text-wrap: balance;
+}
+.edi h1 em {
+  color: var(--brand);
+  font-weight: 490;
+  font-family: Easy, Georgia, serif;
+  font-size: 0.95em;
+}
+.edi .switch {
+  margin-left: auto;
+}
+.edi select,
+.edi .switch button {
+  border: 1px solid #cdd5cc;
+  background: #fffefa;
+  border-radius: 9px;
+  height: 42px;
+  width: 100%;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.edi .switch button {
+  width: 42px;
+}
+.edi .switch select {
+  max-width: 210px;
+}
+.edi .desk,
+.edi .sources {
+  display: grid;
+  grid-template-columns: 1.27fr 1fr;
+  gap: 24px;
+}
+.edi .sources {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+.edi .card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow:
+    0 4px 14px #162b2206,
+    0 1px 3px #162b2205;
+  overflow: hidden;
+}
+.edi .line {
+  height: 66px;
+  padding: 0 26px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.edi .bold,
+.edi .line strong {
+  font: 700 17px var(--font-tk-display);
+  letter-spacing: -0.02em;
+}
+.edi .spark {
+  width: 33px;
+  height: 33px;
+  color: var(--aqua);
+  font: 25px/1 Arial;
+  background: var(--ink);
+  border-radius: 10px;
+}
+.edi .quiet,
+.edi .follow,
+.edi .links button,
+.edi .empty button {
+  font-size: 13px;
+  color: var(--brand);
+  font-weight: 650;
+}
+.edi .quiet:hover,
+.edi .links button:hover,
+.edi .follow:hover {
+  text-decoration: underline;
+}
+.edi .photo {
+  position: relative;
+  height: clamp(155px, 22vh, 218px);
+  overflow: hidden;
+  background: var(--wash);
+}
+.edi .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 53%;
+}
+.edi .setup,
+.edi .tracebody {
+  padding: 24px 28px;
+}
+.edi .tiny {
+  font-weight: 750;
+  color: var(--brand);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 11px;
+}
+.edi h2 {
+  font-size: 30px;
+  margin: 6px 0 8px;
+}
+.edi .setup p,
+.edi .tracebody p,
+.edi .welcome p,
+.edi .proof p {
+  color: var(--sub);
+  font-size: 14px;
+}
+.edi .controls {
+  display: grid;
+  grid-template-columns: 0.92fr 1.25fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+.edi label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.edi label select {
+  margin-top: 5px;
+}
+.edi .consent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.edi input[type="checkbox"] {
+  accent-color: var(--brand);
+  height: 16px;
+  width: 16px;
+}
+.edi .primary,
+.edi .secondary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 650;
+  background: var(--brand);
+  color: white;
+}
+.edi .secondary {
+  background: var(--wash);
+  color: var(--brand);
+  margin-top: 10px;
+}
+.edi .primary:hover,
+.edi .compose form button:hover {
+  background: #064c48;
+}
+.edi small,
+.edi footer {
+  display: block;
+  color: var(--sub);
+  font-weight: 500;
+  font-size: 12px;
+}
+.edi .setup small,
+.edi .compose small {
+  text-align: center;
+  margin-top: 10px;
+}
+.edi .chat {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.edi .scroll {
+  flex: 1 1 0;
+  min-height: 335px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 24px 32px;
+  overscroll-behavior: contain;
+}
+.edi .welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-height: fit-content;
+}
+.edi .welcome h2 {
+  font-size: clamp(30px, 2.7vw, 39px);
+  max-width: 495px;
+  margin: 8px 0 12px;
+}
+.edi .welcome p {
+  font-size: 16px;
+  line-height: 1.56;
+  max-width: 480px;
+}
+.edi .hints,
+.edi .cites,
+.edi .links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 21px;
+}
+.edi .hints {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.edi .hints button,
+.edi .cites button {
+  background: #f5f8f2;
+  color: #17544f;
+  border-radius: 20px;
+  padding: 8px 14px;
+  border: 1px solid #d6e5db;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.edi .hints button:hover,
+.edi .cites button:hover,
+.edi .cites button[aria-pressed="true"],
+.edi .switch button:hover {
+  background: #dcefe6;
+}
+.edi .compose {
+  padding: 12px 25px 22px;
+}
+.edi .compose form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #b7c9be;
+  padding: 9px 10px 9px 17px;
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 2px 6px #2752470a;
+}
+.edi .compose form:focus-within {
+  outline: 2px solid var(--brand);
+}
+.edi .compose input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+.edi .compose input::placeholder {
+  color: #697a77;
+}
+.edi .compose form button {
+  background: var(--brand);
+  color: white;
+  width: 38px;
+  flex: none;
+  height: 38px;
+  border-radius: 10px;
+}
+.edi .follow {
+  margin: 0 0 12px 4px;
+}
+.edi .exchange {
+  overflow-wrap: anywhere;
+}
+.edi .exchange + .exchange {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.edi .respond {
+  font-size: 14px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.edi .respond .spark {
+  width: 25px;
+  height: 25px;
+  font-size: 18px;
+  border-radius: 7px;
+}
+.edi .bubble {
+  width: fit-content;
+  margin: 0 0 20px auto;
+  background: #e2f1e7;
+  padding: 11px 16px;
+  border-radius: 17px 17px 3px 17px;
+  max-width: 90%;
+}
+.edi .citation {
+  font-weight: 750;
+  vertical-align: super;
+  font-size: 10px;
+  padding: 0 4px;
+  color: #006965;
+  border-radius: 4px;
+  background: var(--wash);
+}
+.edi .cites {
+  margin: 12px 0;
+}
+.edi .cites button {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.edi .working {
+  margin: 20px 0;
+  font-size: 14px;
+  color: var(--sub);
+}
+.edi .tracebody ol {
+  padding: 14px 0;
+  list-style: none;
+}
+.edi .tracebody li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--sub);
+}
+.edi .tracebody li b {
+  font-size: 12px;
+  border: 1px solid var(--line);
+  color: var(--sub);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.edi .tracebody li.done b {
+  background: var(--brand);
+  border-color: transparent;
+  color: white;
+}
+.edi .tracebody li.done {
+  font-weight: 600;
+  color: var(--ink);
+}
+.edi .tracebody li.broken,
+.edi .broken small {
+  color: #973607;
+}
+.edi .tracebody li small {
+  margin-left: auto;
+}
+.edi .links {
+  justify-content: space-between;
+}
+.edi .links button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.edi .counts,
+.edi .row {
+  padding: 22px 26px;
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+}
+.edi .counts strong {
+  display: block;
+  font: 650 34px var(--font-tk-display);
+}
+.edi .row {
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1fr 1.3fr 1fr 100px 20px;
+  font-size: 14px;
+}
+.edi .row:hover,
+.edi summary:hover {
+  background: var(--wash);
+}
+.edi .good,
+.edi .warn {
+  background: var(--wash);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 4px 8px;
+  border-radius: 8px;
+  width: fit-content;
+}
+.edi .warn,
+.edi .error {
+  color: #8f4113;
+  background: #fff0d9;
+}
+.edi .error,
+.edi .empty {
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.edi .proof {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.edi .proof summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 15px;
+  padding: 18px 22px;
+}
+.edi .proof summary::-webkit-details-marker {
+  display: none;
+}
+.edi .proof summary small {
+  margin-left: auto;
+}
+.edi .proof:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.edi .proof p,
+.edi dl {
+  padding: 0 22px 14px;
+}
+.edi dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  border-top: 1px solid #ecede7;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.edi dt {
+  color: var(--sub);
+}
+.edi dd {
+  text-align: right;
+  font-weight: 650;
+}
+.edi .exchange details {
+  background: #f7f8f3;
+  border-radius: 12px;
+}
+.edi footer {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 0;
+  padding: 0 0 24px;
+  gap: 12px;
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .edi .desk {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .edi .heading h1 {
+    max-width: 720px;
+  }
+  .edi .bound {
+    width: 94vw;
+  }
+  .edi .controls {
+    grid-template-columns: 0.95fr 1.18fr;
+  }
+}
+@media (max-width: 900px) {
+  .edi .desk,
+  .edi .sources {
+    grid-template-columns: 1fr;
+  }
+  .edi .desk {
+    gap: 16px;
+  }
+  .edi .chat {
+    height: 555px;
+  }
+  .edi .bar .bound {
+    flex-wrap: wrap;
+    padding-top: 14px;
+  }
+  .edi nav {
+    order: 3;
+    justify-content: center;
+    width: 100%;
+    padding: 4px 0 12px;
+  }
+  .edi .photo {
+    height: 200px;
+  }
+  .edi .bound {
+    max-width: 640px;
+  }
+  .edi .switch {
+    margin-left: 0;
+  }
+  .edi .heading h1 {
+    font-size: 32px;
+  }
+  .edi .row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .edi .row svg {
+    display: none;
+  }
+  .edi .counts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .edi footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .edi .launcher {
+    grid-row: 1;
+  }
+  .edi .tracebody ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 12px;
+  }
+  .edi .tracebody li small {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .edi .bar .word {
+    font-size: 17px;
+  }
+  .edi .bar button {
+    padding: 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .edi nav button svg {
+    display: none;
+  }
+  .edi .line {
+    height: 57px;
+    padding: 0 16px;
+  }
+  .edi .line .bold {
+    font-size: 16px;
+  }
+  .edi .line .quiet {
+    font-size: 12px;
+  }
+  .edi .eyeline {
+    font-size: 12px;
+  }
+  .edi .heading {
+    padding: 22px 0 18px;
+  }
+  .edi .heading h1 {
+    font-size: 30px;
+  }
+  .edi .setup,
+  .edi .tracebody,
+  .edi .scroll {
+    padding: 18px;
+  }
+  .edi .compose {
+    padding: 12px 14px 17px;
+  }
+  .edi .compose input {
+    font-size: 16px;
+  }
+  .edi .photo {
+    height: 148px;
+  }
+  .edi .setup h2 {
+    font-size: 26px;
+  }
+  .edi .controls {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 11px;
+  }
+  .edi .controls select {
+    display: block;
+    margin-top: 3px;
+    font-size: 15px;
+  }
+  .edi .chat {
+    height: 565px;
+  }
+  .edi .respond small {
+    font-size: 11px;
+  }
+  .edi .tracebody li {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .edi .proof summary {
+    padding: 14px;
+  }
+  .edi .proof p,
+  .edi dl {
+    padding: 0 14px 12px;
+  }
+  .edi .counts,
+  .edi .row {
+    padding: 16px;
+  }
+  .edi .counts strong {
+    font-size: 27px;
+  }
+  .edi .setup small,
+  .edi .compose small {
+    font-size: 11px;
+  }
+  .edi .mark {
+    display: none;
+  }
+  .edi .line .quiet > svg:first-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edi .working svg {
+    animation: edispin 1.8s linear infinite;
+  }
+  @keyframes edispin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

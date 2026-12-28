@@ -4,8 +4,7 @@
 // marketing site as proof of work, so they get held to the same bar — a demo
 // that fails a security header check would undercut the thing it's proving.
 //
-// Everything here is self-hosted and self-contained: no third-party scripts,
-// no fonts from a CDN, no analytics, no outbound fetches. The CSP says so.
+// The Easy Does It opt-in landing page is the only analytics exception.
 const securityHeaders = [
   {
     key: "Strict-Transport-Security",
@@ -51,7 +50,27 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }]
+    const landingHeaders = securityHeaders.map((h) =>
+      h.key === "Content-Security-Policy"
+        ? {
+            ...h,
+            value: h.value
+              .replace("script-src 'self'", "script-src 'self' https://www.googletagmanager.com")
+              .replace(
+                "connect-src 'self'",
+                "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+              )
+              .replace(
+                "img-src 'self'",
+                "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com",
+              ),
+          }
+        : h,
+    )
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/easy-does-it/index.html", headers: landingHeaders },
+    ]
   },
 }
 

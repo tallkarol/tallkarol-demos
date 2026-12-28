@@ -1,0 +1,5 @@
+.env*
+*.command
+scripts/easy-evidence.mjs
+scripts/check-easy.cjs
+scripts/easy-does-it.sql
