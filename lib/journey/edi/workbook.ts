@@ -19,6 +19,8 @@ export type Analysis = {
   answer: string
   engine: string
   rounds: number
+  citations?: string[]
+  verification?: { status: "agreed" | "withheld" | "offline"; reviewers: string[]; references: string[][] }
   live?: string[]
   status: "answered" | "limited" | "unavailable"
 }

@@ -5,7 +5,8 @@ import { allow, records, uuid, write } from "@/lib/journey/edi/ledger"
 import { localReport } from "@/lib/journey/edi/model"
 import { google, runtimeIdentity } from "@/lib/journey/edi/google"
 
-import { investigate, readMemory, unavailable } from "@/lib/journey/edi/analyst"
+import { hosted } from "@/lib/journey/edi/verification"
+import { readMemory, unavailable } from "@/lib/journey/edi/analyst"
 import { keys } from "@/lib/journey/edi/cube"
 import { normalize, type Scope } from "@/lib/journey/edi/history"
 
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
             answer: "This session has reached its daily AI limit. The ledgers and reports remain available.",
           })
         return reply(
-          await investigate(data.question, scope, context, {
+          await hosted(data.question, scope, context, {
             token: runtimeIdentity(),
             google,
             budget: () => allow("AI", 150),

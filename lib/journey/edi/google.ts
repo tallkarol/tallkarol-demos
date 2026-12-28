@@ -1,5 +1,5 @@
 import { sql } from "@/lib/journey/db"
-import verified from "@/lib/journey/edi/verified.json"
+import verified from "./verified.json"
 import { getVercelOidcTokenSync } from "@vercel/oidc"
 import { tracking as t, type Report, type Evidence } from "@/lib/journey/edi/model"
 
@@ -64,7 +64,7 @@ const summary = {
 }
 
 // A fresh response from a different property must never replace a demo snapshot.
-function checked(
+export function checked(
   k: (typeof names)[number],
   raw: Evidence["values"] | undefined,
   saved = false,
