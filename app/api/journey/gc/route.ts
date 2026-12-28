@@ -32,5 +32,8 @@ export async function GET(req: NextRequest) {
     await sql()`DELETE FROM journey_runs WHERE id = ${run.id}`
   }
 
+  // Only transient demo records. Existing store accounts remain read-only.
+  await sql()`DELETE FROM edi_journey WHERE at < now()-interval '7 days'`
+  await sql()`DELETE FROM edi_quota WHERE day < current_date-7`
   return NextResponse.json({ deleted: stale.length, wooDeleted })
 }
