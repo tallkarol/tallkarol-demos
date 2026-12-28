@@ -69,6 +69,17 @@ const nextConfig = {
     )
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/easy-does-it",
+        headers: securityHeaders.map((h) =>
+          h.key === "Content-Security-Policy"
+            ? {
+                ...h,
+                value: h.value.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:47831"),
+              }
+            : h,
+        ),
+      },
       { source: "/easy-does-it/index.html", headers: landingHeaders },
     ]
   },

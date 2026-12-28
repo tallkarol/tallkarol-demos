@@ -64,7 +64,15 @@ The public link is a fictional example. There is no enterprise sign-in or schedu
 
 ## How to tell which version is running
 
-The public build at `c5bbaa7` labels its historical answers **Gemini**. It checks numeric references but has no second review. The changes on this branch add two modes. Deployment and gateway access are separate steps.
+**Presenter on Karol's Mac.** Open [Present Easy Does It](scripts/edi/Present-Easy-Does-It.command) once in Finder. Allow local network access for the demo in Chrome if prompted. Look for **Daedalus on this Mac · Astra × Fable**. Bookmark the ordinary [public URL](https://demos.tallkarol.com/easy-does-it). The paired browser remembers the connection. The share controls only copy the normal public URL and case filters. **Use public mode** disconnects that browser. Opening the shortcut again pairs a new session and revokes the previous one.
+
+**Guest experience.** Other browsers run the hosted demo. They cannot use the Mac or its subscriptions. A paired tab that loses the Mac asks you to reconnect. It never silently sends a private question through the hosted gateway. On the Mac the analyst checks the historical case and the three scoped Google reports. Live test uses two independent checks of statements derived from the current browser's test records and scoped reports. The reviews need to agree. No model can issue a quote or change the CRM.
+
+**Local operation.** The helper starts at sign-in and listens only on 127.0.0.1:47831. A single-use pairing code expires after three minutes. The browser removes it from the address before sharing. Only the exact production origin and paired browser key are accepted. The key is local to the presenter, separate from the model credentials. Pair only your own browser. The helper accepts one question at once and up to 30 per rolling hour. Existing subscription limits still apply. The model CLIs run in a separate empty directory with tools disabled. The on-screen question and selected fictional records go to the corresponding providers. The app does not collect subscription credentials.
+
+**Mac setup and updates.** The signed-in Mac user needs Node, Claude Code at `~/.local/bin/claude`, Codex from the ChatGPT app or PATH, and a working login for each model. From this repo run `npm ci`, `node scripts/edi/verify-presenter.cjs` and `/usr/bin/python3 -I -B scripts/edi/install-presenter.py`. The installer copies only the local adapter, its case modules, the fictional ledger and jiti under `~/Library/Application Support/Daedalus/Easy Does It`. Rerun the installer when updating that code. Use `launchctl bootout gui/$(id -u)/com.tallkarol.daedalus-easy-does-it` to stop the service for this login. The launcher can start it again. The Mac must be awake. There is no inbound remote connection or relay to another computer.
+
+**Hosted settings.** The following modes apply to the unpaired investigation only. The public live walkthrough uses guided checks.
 
 | Server environment | What a successful review shows | What runs |
 | --- | --- | --- |

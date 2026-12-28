@@ -1,5 +1,6 @@
 "use client"
 import Investigation from "./Investigation"
+import { usePresenter } from "./presenter"
 import { useEffect, useRef, useState } from "react"
 import {
   ArrowRight,
@@ -119,6 +120,7 @@ function Reply({ entry }: { entry: Exchange }) {
   )
 }
 export default function Lab() {
+  const presenter = usePresenter()
   const [tab, setTab] = useState(3),
     [events, setEvents] = useState<JourneyEvent[]>([]),
     [run, setRun] = useState("")
@@ -213,21 +215,29 @@ export default function Lab() {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
   }, [history, busy, tab])
   async function send(q: string) {
-    if (!q.trim() || busy || loading) return
+    if (!q.trim() || busy || loading || !presenter.ready) return
     asking(true)
     setError("")
     type("")
     try {
-      const exchange = await request({
+      const input = {
         question: q.trim(),
         previous: history.at(-1)?.question || "",
         run: run || "none",
-      })
+      }
+      const exchange =
+        presenter.mode === "paired"
+          ? await presenter.ask({ ...input, events: (await request()).events }, AbortSignal.timeout(190000))
+          : await request(input)
       if (answerRun.current !== run) return
       chat((h) => [...h, { ...exchange, question: q.trim() }])
       setSources(Object.fromEntries(["ga4", "gtm", "search"].map((k) => [k, exchange.report[k]])))
-    } catch {
-      setError("No answer received. Check your connection and try again.")
+    } catch (e) {
+      setError(
+        presenter.mode === "paired" && e instanceof Error
+          ? e.message
+          : "No answer received. Check your connection and try again.",
+      )
       type(q)
     } finally {
       asking(false)
@@ -338,7 +348,29 @@ export default function Lab() {
         </div>
       </header>
       <div className="bound pad">
-        <Investigation readyToAsk={!loading} active={tab === 3} live={() => view(0)} />
+        {presenter.mode !== "public" && presenter.mode !== "initial" && (
+          <div className="presenter" role="status">
+            <span>
+              {presenter.mode === "paired"
+                ? "Daedalus on this Mac · Astra × Fable"
+                : presenter.mode === "checking"
+                  ? "Connecting to Daedalus…"
+                  : "Mac offline or unpaired. Allow local network access and reopen the presenter shortcut."}
+            </span>
+            {presenter.mode === "offline" && <button onClick={presenter.connect}>Reconnect</button>}
+            {presenter.mode !== "checking" && (
+              <button onClick={presenter.disconnect} disabled={!!presenter.stage}>
+                Use public mode
+              </button>
+            )}
+          </div>
+        )}
+        <Investigation
+          presenter={presenter}
+          readyToAsk={!loading && presenter.ready}
+          active={tab === 3}
+          live={() => view(0)}
+        />
         {tab !== 3 && (
           <>
             <div className="heading">
@@ -421,7 +453,7 @@ export default function Lab() {
                         </p>
                         <div className="hints">
                           {hints.map((q) => (
-                            <button key={q} disabled={loading} onClick={() => send(q)}>
+                            <button key={q} disabled={loading || !presenter.ready} onClick={() => send(q)}>
                               {q}
                               <ArrowUpRight size={15} />
                             </button>
@@ -433,7 +465,7 @@ export default function Lab() {
                     )}
                     {busy && (
                       <div className="working">
-                        <RefreshCw size={17} /> Checking the records…
+                        <RefreshCw size={17} /> {presenter.stage || "Checking the records…"}
                       </div>
                     )}
                   </div>
@@ -444,7 +476,7 @@ export default function Lab() {
                         onClick={() =>
                           send(fixed ? "What changed on this record?" : "Which sources support that?")
                         }
-                        disabled={busy}
+                        disabled={busy || !presenter.ready}
                       >
                         {fixed ? "What changed on this record?" : "Which sources support that?"}{" "}
                         <ArrowUpRight size={14} />
@@ -463,7 +495,10 @@ export default function Lab() {
                         value={question}
                         onChange={(e) => type(e.target.value)}
                       />
-                      <button aria-label="Send question" disabled={busy || loading || !question.trim()}>
+                      <button
+                        aria-label="Send question"
+                        disabled={busy || loading || !presenter.ready || !question.trim()}
+                      >
                         <ArrowUp size={21} />
                       </button>
                     </form>

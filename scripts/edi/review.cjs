@@ -1,15 +1,13 @@
 // Private evaluation entry point. Never run this adapter from a public request.
 // node scripts/edi/review.cjs input.json new-results-directory [batch-size]
 // Input is an array of [fictional question, follows previous question]. There is no answer key.
-const { spawn } = require("node:child_process")
 const { randomUUID } = require("node:crypto")
 const fs = require("node:fs"),
-  os = require("node:os"),
   path = require("node:path")
 const load = require("jiti")(process.cwd() + "/package.json", { alias: { "@": process.cwd() } })
 const { crossCheck } = load("./lib/journey/edi/verification.ts")
 const { initial } = load("./lib/journey/edi/history.ts")
-const { checked } = load("./lib/journey/edi/google.ts")
+const { google } = require("./demo-google.cjs")
 const { parseBook } = load("./lib/journey/edi/workbook.ts")
 const [input, output, width = "1"] = process.argv.slice(2)
 const size = Number(width)
@@ -33,125 +31,9 @@ if (
 )
   throw Error("Invalid question list.")
 fs.mkdirSync(output, { mode: 0o700 })
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edi-review-"))
 const save = (name, r) =>
   fs.writeFileSync(path.join(output, name), JSON.stringify(r, null, 2), { flag: "wx", mode: 0o600 })
-const flags = [
-  "shell_tool",
-  "unified_exec",
-  "apps",
-  "hooks",
-  "plugins",
-  "multi_agent",
-  "computer_use",
-  "browser_use",
-  "image_generation",
-  "view_image",
-  "skill_search",
-  "shell_snapshot",
-]
-const env = Object.fromEntries(
-  ["PATH", "HOME", "TMPDIR", "LANG", "USER", "LOGNAME"]
-    .filter((k) => process.env[k])
-    .map((k) => [k, process.env[k]]),
-)
-const fable = "claude-fable-5-1",
-  astra = "gpt-6.3-astra"
-function command(model, prompt) {
-  const isClaude = model === fable
-  const exe = isClaude ? path.join(os.homedir(), ".local/bin/claude") : "codex"
-  const args = isClaude
-    ? [
-        "--print",
-        "--model",
-        model,
-        "--effort",
-        "medium",
-        "--output-format",
-        "json",
-        "--no-session-persistence",
-        "--restricted",
-        "--tools",
-        "",
-        "--strict-mcp-config",
-        "--disable-slash-commands",
-        "--no-chrome",
-        "--system-prompt",
-        "Return only valid JSON. Read-only data verification. No external actions.",
-      ]
-    : [
-        "exec",
-        "--ignore-user-config",
-        "--ignore-rules",
-        "--ephemeral",
-        "--skip-git-repo-check",
-        "--sandbox",
-        "read-only",
-        "--model",
-        model,
-        "-c",
-        'model_reasoning_effort="medium"',
-        "-c",
-        'forced_login_method="chatgpt"',
-        "-c",
-        'web_search="disabled"',
-        ...flags.flatMap((k) => ["-c", "features." + k + "=false"]),
-        "--json",
-        "-",
-      ]
-  return new Promise((resolve, reject) => {
-    const child = spawn(exe, args, { cwd: tmp, env, timeout: 140000, stdio: ["pipe", "pipe", "pipe"] })
-    let data = "",
-      err = ""
-    child.stdout.on("data", (chunk) => {
-      data += chunk
-      if (data.length > 1500000) child.kill()
-    })
-    child.stderr.on("data", (chunk) => {
-      err = (err + chunk).slice(-2000)
-    })
-    child.on("error", reject)
-    child.stdin.on("error", () => {})
-    child.on("close", (code) => {
-      try {
-        if (code !== 0)
-          throw Error(
-            "model exit " +
-              code +
-              (/usage limit|reached your|resets|rate limit/i.test(err + data) ? " (limit)" : ""),
-          )
-        if (isClaude) {
-          const response = JSON.parse(data)
-          if (
-            response.is_error ||
-            !Object.hasOwn(response.modelUsage || {}, model) ||
-            Object.keys(response.modelUsage).some((k) => k !== model)
-          )
-            throw Error("Unexpected Claude model or failure")
-          resolve(response.result)
-        } else {
-          const events = data
-            .trim()
-            .split("\n")
-            .map((line) => JSON.parse(line))
-          const final = events
-            .filter(
-              (e) =>
-                e.type === "item.completed" &&
-                e.item.type === "agent_message" &&
-                e.item.phase === "final_answer",
-            )
-            .at(-1)
-          if (!final || !events.some((e) => e.type === "turn.completed")) throw Error("Missing Codex result")
-          resolve(final.item.text)
-        }
-      } catch (e) {
-        reject(Error(model + ": " + (e instanceof SyntaxError ? "malformed transport" : e.message)))
-      }
-    })
-    child.stdin.end(prompt)
-  })
-}
+const { command, astra, fable } = require("./subscriptions.cjs")
 // Coalesce only prompts with the same role and system instructions, in this
 // private synthetic test. Each key gets a distinct transcript and ledger. No
 // cross-visitor batching exists in the hosted application.
@@ -205,31 +87,6 @@ function channel(model) {
     })
 }
 const send = [channel(astra), channel(fable)]
-let last
-async function google() {
-  if (!last || Date.now() - last.time > 20000) {
-    last = {
-      time: Date.now(),
-      data: (async () => {
-        const r = await fetch("https://demos.tallkarol.com/api/easy-does-it?sources=1", {
-          redirect: "error",
-          signal: AbortSignal.timeout(20000),
-        })
-        if (!r.ok) throw Error("Reader unavailable")
-        const { sources } = await r.json()
-        const report = {}
-        for (const k of ["ga4", "gtm", "search"]) {
-          const snap = sources[k].status === "Snapshot"
-          const record = checked(k, sources[k].values, snap)
-          if (!record) throw Error("Unexpected reporting scope")
-          report[k] = { ...record, status: snap ? "Snapshot" : "Verified" }
-        }
-        return report
-      })(),
-    }
-  }
-  return last.data
-}
 const results = []
 async function run(i) {
   const [question, follow] = questions[i]

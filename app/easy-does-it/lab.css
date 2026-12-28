@@ -784,3 +784,16 @@
     }
   }
 }
+.edi .presenter {
+  display:flex;
+  align-items:center;
+  gap: 8px 18px;
+  flex-wrap:wrap;
+  padding:12px 0 0;
+  color:var(--brand);
+  font-size:13px;
+  font-weight:650;
+}
+.edi .presenter span { margin-right:auto }
+.edi .presenter button { font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+@media print { .edi .presenter { display:none } }

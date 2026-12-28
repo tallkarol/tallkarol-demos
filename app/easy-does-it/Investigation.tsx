@@ -49,6 +49,7 @@ import {
 } from "@/lib/journey/edi/history"
 import { finding, type Ref } from "@/lib/journey/edi/findings"
 import { Workpaper } from "./Workpaper"
+import type { Presenter } from "./presenter"
 import { type Analysis, shareRecipe, sharedBook, blank } from "@/lib/journey/edi/workbook"
 import { scopeText } from "@/lib/journey/edi/cube"
 import { home } from "@/lib/journey/edi/model"
@@ -701,10 +702,12 @@ function Evidence({
 }
 
 export default function Investigation({
+  presenter,
   active,
   live,
   readyToAsk,
 }: {
+  presenter: Presenter
   active: boolean
   live: () => void
   readyToAsk: boolean
@@ -719,6 +722,8 @@ export default function Investigation({
     [question, type] = useState(""),
     [report, print] = useState(false)
   const [ready, load] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
   const history = useRef<HTMLDivElement>(null),
     evidence = useRef<HTMLElement>(null),
     sequence = useRef(0)
@@ -792,6 +797,7 @@ export default function Investigation({
     requestAnimationFrame(() => evidence.current?.scrollIntoView({ block: "start" }))
   }
   function update(scope: Scope) {
+    pending.current?.abort()
     ++sequence.current
     wait(false)
     setWork(undefined)
@@ -814,25 +820,35 @@ export default function Investigation({
       .map((t) => ({ question: t.q, book: t.analysis!.book }))
     while (JSON.stringify(previous).length > 8500) previous.shift()
     let analysis: Analysis
+    const controller = new AbortController()
+    pending.current = controller
     try {
-      const response = await fetch("/api/easy-does-it", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: q,
-          history: "weekly",
-          scope: JSON.stringify(s),
-          context: JSON.stringify(previous),
-        }),
-        signal: AbortSignal.timeout(52000),
-      })
-      if (!response.ok) throw Error()
-      analysis = await response.json()
+      const input = {
+        question: q,
+        history: "weekly",
+        scope: JSON.stringify(s),
+        context: JSON.stringify(previous),
+      }
+      if (presenter.mode === "paired") {
+        analysis = await presenter.ask(input, controller.signal)
+      } else {
+        const response = await fetch("/api/easy-does-it", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(52000)]),
+        })
+        if (!response.ok) throw Error()
+        analysis = await response.json()
+      }
       if (!analysis.book) throw Error()
-    } catch {
+    } catch (e) {
       analysis = {
         book: blank(),
-        answer: "I couldn’t reach the analyst. Please retry. No conclusion was verified.",
+        answer:
+          presenter.mode === "paired" && e instanceof Error
+            ? e.message
+            : "I couldn’t reach the analyst. Please retry. No conclusion was verified.",
         engine: "Connection interrupted",
         rounds: 0,
         status: "unavailable",
@@ -924,7 +940,7 @@ export default function Investigation({
                 Start over
               </button>
             ) : (
-              <small>AI analyst</small>
+              <small>{presenter.mode === "public" ? "Gemini" : "AI analyst"}</small>
             )}
           </div>
           <div ref={history} className="dialogue" aria-live="polite">
@@ -998,7 +1014,7 @@ export default function Investigation({
                           </button>
                         )}
                         {a.status === "unavailable" && (
-                          <button className="more" onClick={() => ask(turn.q)} disabled={busy}>
+                          <button className="more" onClick={() => ask(turn.q)} disabled={busy || !readyToAsk}>
                             Retry question
                           </button>
                         )}
@@ -1028,7 +1044,7 @@ export default function Investigation({
             )}
             {busy && (
               <div className="working">
-                <RefreshCw size={18} /> Investigating and checking the evidence…
+                <RefreshCw size={18} /> {presenter.stage || "Investigating and checking the evidence…"}
               </div>
             )}
           </div>
