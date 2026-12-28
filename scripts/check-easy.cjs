@@ -24,7 +24,7 @@ async function check(browser, mode, mobile = false) {
     const u = new URL(req.url())
     const events = [
       u.searchParams.get("en"),
-      ...(req.postData() || "").split("\n").map((x) => new URLSearchParams(x).get("en")),
+      ...(req.postData() || "").split(/\r?\n/).map((x) => new URLSearchParams(x).get("en")),
     ].filter(Boolean)
     assert.equal(u.searchParams.get("tid"), "G-5FMVPB1Z24")
     names.push(...events)
