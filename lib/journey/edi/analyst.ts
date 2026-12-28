@@ -236,6 +236,22 @@ export async function investigate(
     try {
       const action: unknown = JSON.parse(raw)
       if (!plain(action)) throw Error("Expected one JSON object")
+      // The first pass sees the historical dictionary but only a short description
+      // of the separate connected reader. Check that source before accepting an
+      // unsupported-data claim. The user/model never supplies an account or URL.
+      if (step === 0 && action.limit) {
+        live = reportCells(await ctx.google())
+        values = { ...live }
+        messages.push({
+          role: "user",
+          content: JSON.stringify({
+            check:
+              "Recheck the question against the available evidence. The following connected readings are for the demo website only. They are separate from historical case records and cannot supply missing historical or personal data. For a live question supported here, answer with braced result keys and cite the applicable checked time and status. Identify a snapshot as saved. For a historical question, query the case if possible. Otherwise return a concise limit explaining what is missing. Do not include unrelated readings.",
+            cells: live,
+          }),
+        })
+        continue
+      }
       if (action.limit || (action.answer && !action.reads && !action.math && !action.live)) {
         const limit = !!action.limit
         if (limit && !Object.keys(values).length && messages.at(-2)?.content.startsWith('{"error"'))
@@ -243,12 +259,14 @@ export async function investigate(
             "Tool syntax is not a data limit. Use exact dictionary keys or name a genuinely absent outcome.",
           )
         const answer = render(action.limit || action.answer, values, limit)
+        const showLive =
+          !(limit && !book.reads.length) || Object.entries(live).some(([k]) => raw.includes("{" + k + "}"))
         return {
           book,
           answer,
           engine: "Gemini",
           rounds,
-          live: Object.entries(live).map(([k, v]) => k + " · " + v),
+          live: showLive ? Object.entries(live).map(([k, v]) => k + " · " + v) : [],
           status: limit ? "limited" : "answered",
         }
       }

@@ -211,6 +211,23 @@ async function scripted(steps, question = "Synthetic protocol test") {
   assert(live.live.some((s) => s.includes("Snapshot")))
   assert(!live.live.some((s) => s.includes(snapshot.ga4.values.Property)))
   assert.equal(shareRecipe(live.book), "")
+  const reconsidered = await scripted([
+    { limit: "I can't see any connected data." },
+    (messages) => {
+      const { cells } = JSON.parse(messages.at(-1).content)
+      assert.match(cells["ga4.checked"], /Snapshot/)
+      assert.ok(cells["gtm.trigger"])
+      assert.ok(cells["search.organic"])
+      return { answer: "Saved {search.checked} · {search.organic}" }
+    },
+  ])
+  assert.equal(reconsidered.status, "answered")
+  assert.equal(reconsidered.rounds, 2)
+  assert.ok(reconsidered.live.some((s) => s.includes("Snapshot")))
+  const missing = await scripted([{ limit: "The requested dimension is unavailable." }])
+  assert.equal(missing.status, "limited")
+  assert.equal(missing.rounds, 2)
+  assert.deepEqual(missing.live, [])
   console.log(
     "Passed read → follow-up → calculation → answer, missing evidence, unsupported data, external amounts and isolated Google snapshots.",
   )
