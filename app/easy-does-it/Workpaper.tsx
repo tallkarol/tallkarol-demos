@@ -33,7 +33,7 @@ export function Workpaper({ analysis }: { analysis: Analysis }) {
           ))}
         </div>
       )}
-      {sheet.blocks.map(({ caption, cells }, index) => {
+      {sheet.blocks.map(({ caption, cells, extremes }, index) => {
         const q = book.reads[index]
         const chosen = cells.findIndex((_, i) => letter(index) + (i + 1) === selected)
         const cell = cells[chosen]
@@ -45,6 +45,16 @@ export function Workpaper({ analysis }: { analysis: Analysis }) {
             <h4>
               <b>{letter(index)}</b> {caption}
             </h4>
+            {!!extremes.length && (
+              <details className="raw">
+                <summary>Compare highs and lows</summary>
+                {extremes.map((line) => (
+                  <p key={line} className="logentry">
+                    {line}
+                  </p>
+                ))}
+              </details>
+            )}
             {cells.length ? (
               <div className="tbl">
                 <table>

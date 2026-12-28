@@ -19,6 +19,8 @@ const bool = ["yes", "no"]
 export const dimensions = {
   market: markets,
   campaign: channels,
+  weekday: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  month: [...new Set(records.map((r) => date(r.day).slice(0, 7)))],
   form: ["Standard", "Express"],
   quality: fit,
   receipt: bool,
@@ -66,7 +68,7 @@ export const metrics = {
   details: "Submission details",
 }
 type Dimension = keyof typeof dimensions
-type Group = Dimension | "week" | "date" | "bookingDay"
+type Group = Dimension | "week" | "date" | "bookingDay" | "id"
 type Metric = keyof typeof metrics
 type Where = Partial<Record<Dimension | "id", string[]>>
 export type Query = {
@@ -116,7 +118,7 @@ function array<T>(x: unknown, parse: (item: unknown) => T, max = 12) {
   return [...new Set(x.map(parse))]
 }
 const dims = Object.keys(dimensions) as Dimension[]
-const groups: Group[] = [...dims, "week", "date", "bookingDay"]
+const groups: Group[] = [...dims, "week", "date", "bookingDay", "id"]
 const ids = records.map((r) => r.id)
 function where(x: unknown): Where {
   keys(x, [...dims, "id"])
@@ -183,6 +185,10 @@ export function parseQuery(x: unknown): Query {
   )
     throw Error("Range bounds reversed.")
   const fields = [...Object.keys(q.where), ...Object.keys(q.exclude), ...q.by]
+  if (q.compare && q.by.some((k) => k === "month" || k === "id"))
+    throw Error(
+      "Absolute months and unique IDs do not align across periods. Request separate reads with compare false.",
+    )
   if (q.by.includes("week") && (start % 7 !== 0 || end % 7 !== 6))
     throw Error("Weekly groupings require whole Monday to Sunday periods.")
   if (
@@ -233,8 +239,12 @@ export function scopeText(q: Query) {
     .join(" · ")
 }
 const yes = (v: unknown) => (v ? "yes" : "no")
-function dimension(r: Row, k: Group | "id"): string {
+function dimension(r: Row, k: Group): string {
   switch (k) {
+    case "weekday":
+      return dimensions.weekday[r.day % 7]
+    case "month":
+      return date(r.day).slice(0, 7)
     case "market":
       return markets[r.m - 1]
     case "campaign":
@@ -256,7 +266,7 @@ function dimension(r: Row, k: Group | "id"): string {
     case "routing":
       return !r.crm ? "Unreceived" : r.mins > 60 ? "Over hour" : "Within hour"
     case "bookingDay":
-      return r.booked ? String(r.booked) : "No booking"
+      return r.booked ? "Booked on follow-up day " + r.booked : "No booking"
     case "date":
       return date(r.day)
     case "week":

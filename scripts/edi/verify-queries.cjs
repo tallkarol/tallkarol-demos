@@ -35,6 +35,31 @@ for (let w = 0; w < 16; w++) {
     comparisons++
   }
 }
+for (let w = 1; w < 16; w++) {
+  const prepared = query({
+    ...windowFor(w),
+    compare: true,
+    metrics: ["requests", "costPerVisit", "spend"],
+    by: ["market"],
+  })
+  const {
+    blocks: [{ cells }],
+    values,
+  } = makeSheet({ reads: [prepared], log: false, math: [] })
+  for (const k of prepared.metrics) {
+    for (const delta of [false, true]) {
+      const range = values["A.range_" + (delta ? "delta_" : "") + k]
+      const ordered = cells
+        .map((c) => [c.label, c.now[k] - (delta ? c.prior[k] : 0)])
+        .sort((a, b) => a[1] - b[1])
+      if (ordered[0][1] === ordered.at(-1)[1]) assert.match(range, /Equal across groups/)
+      else {
+        assert.ok(range.split("Highest ")[1].split(" (")[0].includes(ordered.at(-1)[0]))
+        assert.ok(range.split("Lowest ")[1].includes(ordered[0][0]))
+      }
+    }
+  }
+}
 for (const by of Object.keys(dimensions)) {
   const rows = run(query({ ...windowFor(15, 16), metrics: ["requests"], by: [by] }))
   assert.equal(

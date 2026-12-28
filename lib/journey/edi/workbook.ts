@@ -5,6 +5,7 @@ import {
   change,
   display,
   keys,
+  metrics,
   parseQuery,
   releases,
   run,
@@ -102,11 +103,43 @@ export function makeSheet(book: Book) {
     values[letter(i) + ".days"] = String(days)
     if (days % 7 === 0) values[letter(i) + ".weeks"] = String(days / 7)
     cells.forEach((g, j) => facts(g, letter(i) + (j + 1), cells))
+    // Rank unrounded numbers, not formatted strings. Keep all ties and skip
+    // undefined rates. Negative movement and low current value are distinct.
+    const extremes: string[] = []
+    if (cells.length > 1) {
+      for (const metric of q.metrics) {
+        for (const prefix of q.compare ? ["", "delta_"] : [""]) {
+          const field = prefix + metric
+          const rows = cells
+            .map((cell, j) => {
+              const ref = letter(i) + (j + 1) + "." + field
+              return { cell, value: raw.get(ref), text: values[ref] }
+            })
+            .filter((row) => row.value !== undefined)
+          if (rows.length < 2) continue
+          rows.sort((a, b) => a.value! - b.value!)
+          const low = rows[0],
+            high = rows.at(-1)!
+          const tied = low.value === high.value
+          const show = (target: typeof low) => {
+            const names = rows.filter((r) => r.value === target.value).map((r) => r.cell.label)
+            return (tied ? "All measured groups" : names.join(", ")) + " (" + target.text + ")"
+          }
+          const line =
+            (prefix ? "Change in " : "") +
+            metrics[metric] +
+            " · " +
+            (tied ? "Equal across groups · " + show(low) : "Highest " + show(high) + " · Lowest " + show(low))
+          extremes.push(line)
+          values[letter(i) + ".range_" + field] = line
+        }
+      }
+    }
     if (book.log)
       releases(q).forEach((r, j) => {
         values[letter(i) + ".log" + (j + 1)] = r
       })
-    return { caption, cells }
+    return { caption, cells, extremes }
   })
   const operand = (v: string | number) => {
     if (typeof v === "number") return v
