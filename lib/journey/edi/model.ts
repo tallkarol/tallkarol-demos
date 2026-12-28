@@ -73,7 +73,7 @@ export const labels: Record<string, string> = {
   tag: "Tag Manager",
   duplicate: "Second tag event",
   redirect: "After redirect",
-  repair: "Mapping repaired",
+  repair: "Record corrected",
 }
 export const find = (events: JourneyEvent[], step: string) => events.find((e) => e.step === step)
 export function inspect(events: JourneyEvent[]) {
@@ -94,7 +94,7 @@ export function inspect(events: JourneyEvent[]) {
   if (find(events, "delivery_failed"))
     return "Delivery failed on the first attempt. The retry produced one receipt for the original lead ID."
   if (repair)
-    return "The original CRM record lacked a click ID. The corrected mapping restored it on the same record."
+    return "The original CRM record lacked a click ID. Only this record was corrected. The integration is unchanged."
   if (v?.mode === "denied") return "The CRM received the lead without advertising fields, as requested."
   if (v?.click && !find(events, "redirect")?.detail.click)
     return "The redirect dropped the click ID before the form loaded. The CRM received the lead."
@@ -206,6 +206,7 @@ export function localReport(events: JourneyEvent[], run?: string): Report {
         Indexing: "noindex, nofollow",
         "GTM target": tracking.gtm,
         "GA4 target": tracking.measurement,
+        "Demo actions": "Restore and retry apply only to this request. Neither changes integration settings.",
         Marketing: "Google tags require opt-in. Ad personalization and ad storage disabled.",
         "Quote steps": "quote_start → estimate_view → generate_lead → crm_received",
         CRM: "One record per run. Qualification and booking are manual demo actions.",

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { randomUUID } from "node:crypto"
-import { ask } from "@/lib/journey/edi/ask"
+import { ask, plan } from "@/lib/journey/edi/ask"
 import { records, uuid, write } from "@/lib/journey/edi/ledger"
 import { localReport } from "@/lib/journey/edi/model"
 import { google } from "@/lib/journey/edi/google"
@@ -46,10 +46,14 @@ export async function POST(req: NextRequest) {
   const id = req.cookies.get(cookie)?.value
   const v = id && uuid.test(id) ? id : randomUUID()
   if (data.question?.trim()) {
-    if (Object.keys(data).some((key) => !["question", "previous", "run"].includes(key)))
+    if (Object.keys(data).some((key) => !["question", "previous", "run", "history"].includes(key)))
       return reply({ error: "Unknown demo request" }, 400)
     if (v !== id || data.question.length > 350 || data.previous?.length > 350)
       return reply({ error: "Refresh the demo and use a shorter question." }, 400)
+    if ("history" in data) {
+      if (data.history !== "weekly" || "run" in data) return reply({ error: "Unknown demo request" }, 400)
+      return reply(await plan(v, data.question, data.previous || "", true))
+    }
     const [events, sources] = await Promise.all([records(v), google()])
     const report = { ...localReport(events, data.run), ...sources }
     const answer = await ask(v, data.question, data.previous || "", report)

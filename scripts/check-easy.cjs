@@ -134,6 +134,22 @@ async function check(browser, mode, mobile = false) {
     }
     await sn("trace")
     if (blocked) return
+    const verifyAnswer = async (q, expected) => {
+      const count = await page.locator(".exchange").count()
+      await page.locator(".compose input").fill(q)
+      await page.locator(".compose input").press("Enter")
+      const entry = page.locator(".exchange").nth(count)
+      await entry.waitFor({ timeout: 41000 })
+      const reply = await entry.locator("p").first().innerText()
+      assert.match(reply, expected)
+      assert.doesNotMatch(reply, /will not have|mapping was repaired|permanently fixed/i)
+      console.log("Evidence check", mode, reply.slice(0, 320))
+    }
+    if (mode === "duplicate")
+      await verifyAnswer(
+        "How many leads did we actually get on this visit?",
+        /Two browser generate_lead events, one submitted request.*one CRM receipt/,
+      )
     if (["full", "crm", "lost"].includes(mode)) {
       await click(".hints button")
       await page.waitForSelector(".exchange", { timeout: 41000 })
@@ -145,6 +161,18 @@ async function check(browser, mode, mobile = false) {
         await page.locator(".trace .primary").waitFor({ state: "hidden" })
         assert((await crm()).some((e) => e.step === (mode === "crm" ? "repair" : "crm_received")))
       }
+      if (mode === "crm") {
+        await verifyAnswer(
+          "Will the next lead have the same issue? Did we change the integration?",
+          /Only this CRM record was corrected.*no integration change.*cannot establish/,
+        )
+        assert.match(await page.locator(".compareid").innerText(), /1 receipt/)
+      }
+      if (mode === "lost")
+        await verifyAnswer(
+          "What changed after the fix?",
+          /original request produced one CRM receipt.*no integration change/,
+        )
       await click(".trace .secondary")
       await page.getByText("Mark as booked").click()
       await page.locator(".trace .secondary").waitFor({ state: "hidden" })

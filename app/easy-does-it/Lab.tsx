@@ -1,4 +1,5 @@
 "use client"
+import Investigation from "./Investigation"
 import { useEffect, useRef, useState } from "react"
 import {
   ArrowRight,
@@ -35,8 +36,8 @@ import {
 } from "@/lib/journey/edi/model"
 
 const api = "/api/easy-does-it"
-const names = ["Investigation", "Demo CRM", "Sources"]
-const icons = [MessageCircle, Database, Waypoints]
+const names = ["Live test", "Demo CRM", "Sources", "Investigation"]
+const icons = [MessageCircle, Database, Waypoints, Activity]
 const entries = <T extends object>(x: T) => Object.keys(x) as (keyof T)[]
 const time = (s: string) =>
   new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })
@@ -118,7 +119,7 @@ function Reply({ entry }: { entry: Exchange }) {
   )
 }
 export default function Lab() {
-  const [tab, setTab] = useState(0),
+  const [tab, setTab] = useState(3),
     [events, setEvents] = useState<JourneyEvent[]>([]),
     [run, setRun] = useState("")
   const [source, setSource] = useState<Channel>("google"),
@@ -174,6 +175,7 @@ export default function Lab() {
     if (Object.hasOwn(cases, scenario)) setMode(scenario)
     const fresh = p.has("case")
     create(fresh)
+    if (fresh || p.has("run") || p.has("source")) setTab(0)
     async function poll(first = false) {
       if (active || (document.hidden && !first)) return
       active = true
@@ -247,18 +249,20 @@ export default function Lab() {
       ? entries(channels).find((k) => channels[k][0] === visit.detail.channel) || "google"
       : source
     const url =
-      location.origin +
-      home +
-      "?source=" +
-      sharedSource +
-      "&case=" +
-      (current ? visit.detail.mode : source === "direct" ? "full" : mode)
+      tab === 3
+        ? location.origin + location.pathname + location.search
+        : location.origin +
+          home +
+          "?source=" +
+          sharedSource +
+          "&case=" +
+          (current ? visit.detail.mode : source === "direct" ? "full" : mode)
     try {
       await navigator.clipboard.writeText(url)
       copy(true)
       setTimeout(() => copy(false), 2400)
     } catch {
-      window.prompt("Share a fresh walkthrough", url)
+      window.prompt(tab === 3 ? "Share this finding" : "Share a fresh walkthrough", url)
     }
   }
   function launch() {
@@ -270,7 +274,7 @@ export default function Lab() {
   }
   const fixed = !!repaired || !!(receipt && find(selected, "delivery_failed"))
   const hints = current
-    ? [fixed ? "What changed after the fix?" : questions[0], ...questions.slice(1, 3)]
+    ? [fixed ? "What changed on this record?" : questions[0], ...questions.slice(1, 3)]
     : questions.slice(2)
   const next = receipt
     ? !find(selected, "qualified")
@@ -281,6 +285,13 @@ export default function Lab() {
     : ""
   function view(i: number) {
     setTab(i)
+    if (i === 0)
+      window.history.replaceState(
+        null,
+        "",
+        home + (run && !newTest ? "?run=" + run : "?case=" + mode + "&source=" + source),
+      )
+    window.scrollTo({ top: 0 })
     if (i === 2 && !sync) void retrieve()
   }
   const reset = () => {
@@ -291,7 +302,7 @@ export default function Lab() {
     setMode("full")
     setAnalytics(false)
     type("")
-    window.history.replaceState(null, "", home)
+    window.history.replaceState(null, "", home + "?case=full&source=" + source)
   }
   return (
     <main className="edi">
@@ -304,10 +315,16 @@ export default function Lab() {
             WhereDid<span>MyLeads</span>Go
           </a>
           <nav>
-            {names.map((n, i) => {
+            {[3, 0, 1, 2].map((i) => {
+              const n = names[i]
               const Icon = icons[i]
               return (
-                <button key={n} onClick={() => view(i)} className={tab === i ? "on" : ""}>
+                <button
+                  key={n}
+                  aria-pressed={tab === i}
+                  onClick={() => view(i)}
+                  className={tab === i ? "on" : ""}
+                >
                   <Icon size={16} />
                   {n}
                 </button>
@@ -315,345 +332,408 @@ export default function Lab() {
             })}
           </nav>
           <button className="share" onClick={share}>
-            {copied ? <Check size={16} /> : <Link2 size={16} />} {copied ? "Link copied" : "Share demo"}
+            {copied ? <Check size={16} /> : <Link2 size={16} />}{" "}
+            {copied ? "Link copied" : tab === 3 ? "Share view" : "Share demo"}
           </button>
         </div>
       </header>
       <div className="bound pad">
-        <div className="heading">
-          <div>
-            <div className="eyeline">
-              <img src={home + "/images/signet.svg"} alt="" />
-              Easy Does It Moving Co. <i /> Fictional demo
-            </div>
-            <h1>
-              {tab === 0 ? (
-                <>
-                  You paid for the lead. <em>What actually happened?</em>
-                </>
-              ) : tab === 1 ? (
-                "Follow every request."
-              ) : (
-                "Check the evidence."
-              )}
-            </h1>
-          </div>
-          {visits.length > 0 && (
-            <div className="switch">
-              <select
-                aria-label="Select a previous visit"
-                value={run}
-                onChange={(e) => (e.target.value ? change(e.target.value) : reset())}
-              >
-                <option value="">New test</option>
-                {visits.map((v) => (
-                  <option key={v.run} value={v.run}>
-                    {v.detail.channel} · {time(v.at)}
-                  </option>
-                ))}
-              </select>
-              <button title="New test" aria-label="New test" onClick={reset}>
-                <Plus size={19} />
-              </button>
-            </div>
-          )}
-        </div>
-        {error && (
-          <button className="error" onClick={() => setError("")}>
-            {error} ×
-          </button>
-        )}
-        {tab === 0 ? (
-          <div className="desk">
-            <section className="chat card">
-              <div className="line">
-                <div className="bold">
-                  <span className="spark">✳</span> Ask Daedalus
+        <Investigation active={tab === 3} live={() => view(0)} />
+        {tab !== 3 && (
+          <>
+            <div className="heading">
+              <div>
+                <div className="eyeline">
+                  <img src={home + "/images/signet.svg"} alt="" />
+                  Easy Does It Moving Co. <i /> Fictional demo
                 </div>
-                <button className="quiet" onClick={() => view(2)}>
-                  <Activity size={15} />
-                  {sync
-                    ? "Checking sources…"
-                    : Object.values(sources).every((x) => x.status === "Verified") && sources.ga4
-                      ? "3 live Google sources"
-                      : "Google evidence"}{" "}
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-              <div className="scroll" ref={box} aria-live="polite">
-                {!history.length && !busy ? (
-                  <div className="welcome">
-                    <div className="tiny">{current ? "Your latest evidence" : "AI investigation"}</div>
-                    <h2>
-                      {current
-                        ? lead
-                          ? receipt
-                            ? "The lead made it."
-                            : "One lead is missing."
-                          : "A visit is in progress."
-                        : "Ask a question. See the proof."}
-                    </h2>
-                    <p>
-                      {current
-                        ? inspect(selected)
-                        : "Ask about the Google setup now, or launch a test visit and follow your own quote into the CRM. Open any citation to check the answer."}
-                    </p>
-                    <div className="hints">
-                      {hints.map((q) => (
-                        <button key={q} disabled={loading} onClick={() => send(q)}>
-                          {q}
-                          <ArrowUpRight size={15} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  history.map((h, i) => <Reply key={i + run} entry={h} />)
-                )}
-                {busy && (
-                  <div className="working">
-                    <RefreshCw size={17} /> Checking the records…
-                  </div>
-                )}
-              </div>
-              <div className="compose">
-                {history.length > 0 && (
-                  <button
-                    className="follow"
-                    onClick={() =>
-                      send(fixed ? "What changed after the fix?" : "Which sources support that?")
-                    }
-                    disabled={busy}
-                  >
-                    {fixed ? "What changed after the fix?" : "Which sources support that?"}{" "}
-                    <ArrowUpRight size={14} />
-                  </button>
-                )}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    send(question)
-                  }}
-                >
-                  <input
-                    placeholder="Ask about traffic, tags or a lead…"
-                    aria-label="Ask Daedalus"
-                    maxLength={350}
-                    value={question}
-                    onChange={(e) => type(e.target.value)}
-                  />
-                  <button aria-label="Send question" disabled={busy || loading || !question.trim()}>
-                    <ArrowUp size={21} />
-                  </button>
-                </form>
-                <small>Demo questions only. Leave out personal or client details.</small>
-              </div>
-            </section>
-            {!current ? (
-              <aside className="launcher card">
-                <div className="photo">
-                  <img alt="Easy Does It moving truck in Charlotte" src={home + "/images/moving-day.png"} />
-                </div>
-                <div className="setup">
-                  <div className="tiny">Start a walkthrough</div>
-                  <h2>Try a moving quote.</h2>
-                  <p>Choose an entry point. On the site, get an estimate and send a test lead.</p>
-                  <div className="controls">
-                    <label>
-                      Traffic source
-                      <select value={source} onChange={(e) => setSource(e.target.value as Channel)}>
-                        {entries(channels).map((k) => (
-                          <option key={k} value={k}>
-                            {channels[k][0]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Scenario
-                      <select
-                        disabled={source === "direct"}
-                        value={source === "direct" ? "full" : mode}
-                        onChange={(e) => setMode(e.target.value as Mode)}
-                      >
-                        {entries(cases).map((k) => (
-                          <option key={k} value={k}>
-                            {cases[k]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  {source !== "direct" && mode !== "denied" ? (
-                    <label className="consent">
-                      <input
-                        type="checkbox"
-                        checked={analytics}
-                        onChange={(e) => setAnalytics(e.target.checked)}
-                      />
-                      Allow Google Analytics for this test visit
-                    </label>
+                <h1>
+                  {tab === 0 ? (
+                    <>
+                      You paid for the lead. <em>What actually happened?</em>
+                    </>
+                  ) : tab === 1 ? (
+                    "Follow every request."
                   ) : (
-                    <p className="consent">Google tags off for this scenario.</p>
+                    "Check the evidence."
                   )}
-                  <button className="primary" onClick={launch} disabled={loading}>
-                    Launch test visit <ArrowRight size={19} />
+                </h1>
+              </div>
+              {visits.length > 0 && (
+                <div className="switch">
+                  <select
+                    aria-label="Select a previous visit"
+                    value={run}
+                    onChange={(e) => (e.target.value ? change(e.target.value) : reset())}
+                  >
+                    <option value="">New test</option>
+                    {visits.map((v) => (
+                      <option key={v.run} value={v.run}>
+                        {v.detail.channel} · {time(v.at)}
+                      </option>
+                    ))}
+                  </select>
+                  <button title="New test" aria-label="New test" onClick={reset}>
+                    <Plus size={19} />
                   </button>
-                  <small>Simulated traffic · No ad spend · No real booking</small>
                 </div>
-              </aside>
-            ) : (
-              <aside className="trace card">
-                <div className="line">
-                  <div className="bold">
-                    <Waypoints size={20} /> Live trace
-                  </div>
-                  <button className="quiet" onClick={reset}>
-                    New test <Plus size={15} />
-                  </button>
-                </div>
-                <div className="tracebody">
-                  <div className="tiny">
-                    {visit.detail.channel} · {time(visit.at)}
-                  </div>
-                  <h2>{lead?.detail.id || "Test in progress"}</h2>
-                  <p>
-                    {visit.detail.campaign || "No campaign"} ·{" "}
-                    {visit.detail.analytics === "Off" ? (
-                      "Google tags off"
-                    ) : script === "Loaded" ? (
-                      "GTM loaded"
-                    ) : script === "Unavailable" ? (
-                      <span className="warn">GTM unavailable in this browser</span>
-                    ) : (
-                      "GTM load unconfirmed"
-                    )}
-                  </p>
-                  <ol>
-                    {steps.map((s, i) => {
-                      const ev = find(selected, s)
-                      const fail = s === "crm_received" && lead && !receipt
-                      return (
-                        <li key={s} className={ev ? "done" : fail ? "broken" : ""}>
-                          <b>{ev ? <Check size={14} /> : fail ? "!" : i + 1}</b>
-                          <span>{labels[s]}</span>
-                          <small>{ev ? time(ev.at) : fail ? "Missing" : "Pending"}</small>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                  {lead && !receipt && (
-                    <button className="primary" disabled={updating} onClick={() => advance("crm_received")}>
-                      Retry delivery <RefreshCw size={16} />
-                    </button>
-                  )}
-                  {receipt && lead?.detail.click && !receipt.detail.click && !repaired && (
-                    <button className="primary" disabled={updating} onClick={() => advance("repair")}>
-                      Restore missing click ID <ArrowRight size={16} />
-                    </button>
-                  )}
-                  {next && (
-                    <button className="secondary" disabled={updating} onClick={() => advance(next)}>
-                      Mark as {next} <Check size={16} />
-                    </button>
-                  )}
-                  <div className="links">
-                    <button onClick={() => setTab(1)}>
-                      Open CRM <ArrowUpRight size={14} />
-                    </button>
-                    <button onClick={() => view(2)}>
-                      Inspect records <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              </aside>
-            )}
-          </div>
-        ) : tab === 1 ? (
-          <section className="crm card">
-            <div className="line">
-              <strong>This browser · Last 24 hours</strong>
-              <button className="quiet" onClick={reset}>
-                New test <Plus size={16} />
+              )}
+            </div>
+            {error && (
+              <button className="error" onClick={() => setError("")}>
+                {error} ×
               </button>
-            </div>
-            <div className="counts">
-              {["Visits", "Unique submissions", "CRM receipts", "Qualified", "Booked"].map((k) => (
-                <div key={k}>
-                  <small>{k}</small>
-                  <strong>{report.funnel.values[k]}</strong>
+            )}
+            {tab === 0 ? (
+              <div className="desk">
+                <section className="chat card">
+                  <div className="line">
+                    <div className="bold">
+                      <span className="spark">✳</span> Ask Daedalus
+                    </div>
+                    <button className="quiet" onClick={() => view(2)}>
+                      <Activity size={15} />
+                      {sync
+                        ? "Checking sources…"
+                        : Object.values(sources).every((x) => x.status === "Verified") && sources.ga4
+                          ? "3 live Google sources"
+                          : "Google evidence"}{" "}
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                  <div className="scroll" ref={box} aria-live="polite">
+                    {!history.length && !busy ? (
+                      <div className="welcome">
+                        <div className="tiny">{current ? "Your latest evidence" : "AI investigation"}</div>
+                        <h2>
+                          {current
+                            ? lead
+                              ? receipt
+                                ? "The lead made it."
+                                : "One lead is missing."
+                              : "A visit is in progress."
+                            : "Ask a question. See the proof."}
+                        </h2>
+                        <p>
+                          {current
+                            ? inspect(selected)
+                            : "Ask about the Google setup now, or launch a test visit and follow your own quote into the CRM. Open any citation to check the answer."}
+                        </p>
+                        <div className="hints">
+                          {hints.map((q) => (
+                            <button key={q} disabled={loading} onClick={() => send(q)}>
+                              {q}
+                              <ArrowUpRight size={15} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      history.map((h, i) => <Reply key={i + run} entry={h} />)
+                    )}
+                    {busy && (
+                      <div className="working">
+                        <RefreshCw size={17} /> Checking the records…
+                      </div>
+                    )}
+                  </div>
+                  <div className="compose">
+                    {history.length > 0 && (
+                      <button
+                        className="follow"
+                        onClick={() =>
+                          send(fixed ? "What changed on this record?" : "Which sources support that?")
+                        }
+                        disabled={busy}
+                      >
+                        {fixed ? "What changed on this record?" : "Which sources support that?"}{" "}
+                        <ArrowUpRight size={14} />
+                      </button>
+                    )}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        send(question)
+                      }}
+                    >
+                      <input
+                        placeholder="Ask about traffic, tags or a lead…"
+                        aria-label="Ask Daedalus"
+                        maxLength={350}
+                        value={question}
+                        onChange={(e) => type(e.target.value)}
+                      />
+                      <button aria-label="Send question" disabled={busy || loading || !question.trim()}>
+                        <ArrowUp size={21} />
+                      </button>
+                    </form>
+                    <small>Demo questions only. Leave out personal or client details.</small>
+                  </div>
+                </section>
+                {!current ? (
+                  <aside className="launcher card">
+                    <div className="photo">
+                      <img
+                        alt="Easy Does It moving truck in Charlotte"
+                        src={home + "/images/moving-day.png"}
+                      />
+                    </div>
+                    <div className="setup">
+                      <div className="tiny">Start a walkthrough</div>
+                      <h2>Try a moving quote.</h2>
+                      <p>Choose an entry point. On the site, get an estimate and send a test lead.</p>
+                      <div className="controls">
+                        <label>
+                          Traffic source
+                          <select value={source} onChange={(e) => setSource(e.target.value as Channel)}>
+                            {entries(channels).map((k) => (
+                              <option key={k} value={k}>
+                                {channels[k][0]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Scenario
+                          <select
+                            disabled={source === "direct"}
+                            value={source === "direct" ? "full" : mode}
+                            onChange={(e) => setMode(e.target.value as Mode)}
+                          >
+                            {entries(cases).map((k) => (
+                              <option key={k} value={k}>
+                                {cases[k]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                      {source !== "direct" && mode !== "denied" ? (
+                        <label className="consent">
+                          <input
+                            type="checkbox"
+                            checked={analytics}
+                            onChange={(e) => setAnalytics(e.target.checked)}
+                          />
+                          Allow Google Analytics for this test visit
+                        </label>
+                      ) : (
+                        <p className="consent">Google tags off for this scenario.</p>
+                      )}
+                      <button className="primary" onClick={launch} disabled={loading}>
+                        Launch test visit <ArrowRight size={19} />
+                      </button>
+                      <small>Simulated traffic · No ad spend · No real booking</small>
+                    </div>
+                  </aside>
+                ) : (
+                  <aside className="trace card">
+                    <div className="line">
+                      <div className="bold">
+                        <Waypoints size={20} /> Live trace
+                      </div>
+                      <button className="quiet" onClick={reset}>
+                        New test <Plus size={15} />
+                      </button>
+                    </div>
+                    <div className="tracebody">
+                      <div className="tiny">
+                        {visit.detail.channel} · {time(visit.at)}
+                      </div>
+                      <h2>{lead?.detail.id || "Test in progress"}</h2>
+                      <p>
+                        {visit.detail.campaign || "No campaign"} ·{" "}
+                        {visit.detail.analytics === "Off" ? (
+                          "Google tags off"
+                        ) : script === "Loaded" ? (
+                          "GTM loaded"
+                        ) : script === "Unavailable" ? (
+                          <span className="warn">GTM unavailable in this browser</span>
+                        ) : (
+                          "GTM load unconfirmed"
+                        )}
+                      </p>
+                      {lead && (
+                        <div className="compareid">
+                          <div>
+                            <small>Quote form · {find(selected, "duplicate") ? "2 events" : "1 event"}</small>
+                            <b>{lead.detail.click || "No click ID"}</b>
+                          </div>
+                          <div>
+                            <small>CRM · {receipt ? "1 receipt" : "No receipt"}</small>
+                            <b>
+                              {repaired?.detail.click ||
+                                receipt?.detail.click ||
+                                (receipt ? "No click ID" : "No match")}
+                            </b>
+                          </div>
+                        </div>
+                      )}
+                      <ol>
+                        {steps.map((s, i) => {
+                          const ev = find(selected, s)
+                          const fail = s === "crm_received" && lead && !receipt
+                          return (
+                            <li key={s} className={ev ? "done" : fail ? "broken" : ""}>
+                              <b>{ev ? <Check size={14} /> : fail ? "!" : i + 1}</b>
+                              <span>{labels[s]}</span>
+                              <small>{ev ? time(ev.at) : fail ? "Missing" : "Pending"}</small>
+                            </li>
+                          )
+                        })}
+                      </ol>
+                      {lead && !receipt && (
+                        <button
+                          className="primary"
+                          disabled={updating}
+                          onClick={() => advance("crm_received")}
+                        >
+                          Retry delivery <RefreshCw size={16} />
+                        </button>
+                      )}
+                      {receipt && lead?.detail.click && !receipt.detail.click && !repaired && (
+                        <button className="primary" disabled={updating} onClick={() => advance("repair")}>
+                          Restore ID on this record <ArrowRight size={16} />
+                        </button>
+                      )}
+                      {fixed && (
+                        <button
+                          className="quiet"
+                          onClick={() => {
+                            setMode(visit.detail.mode as Mode)
+                            setSource(
+                              entries(channels).find((k) => channels[k][0] === visit.detail.channel) ||
+                                "google",
+                            )
+                            setAnalytics(false)
+                            create(true)
+                            chat([])
+                            type("")
+                            setRun("")
+                            window.history.replaceState(
+                              null,
+                              "",
+                              home +
+                                "?case=" +
+                                visit.detail.mode +
+                                "&source=" +
+                                (visit.detail.source || "google"),
+                            )
+                          }}
+                        >
+                          Repeat this test with a new quote <ArrowRight size={14} />
+                        </button>
+                      )}
+                      {next && (
+                        <button className="secondary" disabled={updating} onClick={() => advance(next)}>
+                          Mark as {next} <Check size={16} />
+                        </button>
+                      )}
+                      <div className="links">
+                        <button onClick={() => setTab(1)}>
+                          Open CRM <ArrowUpRight size={14} />
+                        </button>
+                        <button onClick={() => view(2)}>
+                          Inspect records <ArrowUpRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </aside>
+                )}
+              </div>
+            ) : tab === 1 ? (
+              <section className="crm card">
+                <div className="line">
+                  <strong>This browser · Last 24 hours</strong>
+                  <button className="quiet" onClick={reset}>
+                    New test <Plus size={16} />
+                  </button>
                 </div>
-              ))}
-            </div>
-            {visits.length > 0 && <EvidenceCard item={report.funnel} />}
-            {visits.length === 0 && (
-              <div className="empty">
-                No requests yet. <button onClick={reset}>Start a test visit →</button>
+                <div className="counts">
+                  {["Visits", "Unique submissions", "CRM receipts", "Qualified", "Booked"].map((k) => (
+                    <div key={k}>
+                      <small>{k}</small>
+                      <strong>{report.funnel.values[k]}</strong>
+                    </div>
+                  ))}
+                </div>
+                {visits.length > 0 && <EvidenceCard item={report.funnel} />}
+                {visits.length === 0 && (
+                  <div className="empty">
+                    No requests yet. <button onClick={reset}>Start a test visit →</button>
+                  </div>
+                )}
+                {visits.map((v) => {
+                  const rows = events.filter((e) => e.run === v.run),
+                    l = find(rows, "generate_lead"),
+                    r = find(rows, "crm_received"),
+                    fix = find(rows, "repair")
+                  return (
+                    <button key={v.run} className="row" onClick={() => change(v.run)}>
+                      <span>
+                        <strong>{l?.detail.id || "Visitor"}</strong>
+                        <small>{time(v.at)}</small>
+                      </span>
+                      <span>
+                        {v.detail.channel}
+                        <small>{v.detail.campaign}</small>
+                      </span>
+                      <span>
+                        {l ? l.detail.from + " → " + l.detail.to : "No lead"}
+                        <small>{l?.detail.estimate}</small>
+                      </span>
+                      <span>
+                        {r ? (fix ? "ID restored" : r.detail.click ? "ID retained" : "No click ID") : "—"}
+                        <small>{r?.detail.source}</small>
+                      </span>
+                      <b className={r ? "good" : "warn"}>
+                        {r
+                          ? find(rows, "booked")
+                            ? "Booked"
+                            : find(rows, "qualified")
+                              ? "Qualified"
+                              : "New"
+                          : l
+                            ? "Missing"
+                            : "Visit"}
+                      </b>
+                      <ChevronRight size={17} />
+                    </button>
+                  )
+                })}
+              </section>
+            ) : (
+              <div className="sources">
+                {[
+                  ["Google integrations", ["ga4", "gtm", "search"]],
+                  ["First-party records", ["visit", "lead", "crm", "funnel", "settings"]],
+                ].map(([heading, keys], i) => (
+                  <section className="card" key={i}>
+                    <div className="line">
+                      <strong>{heading}</strong>
+                      {!i && (
+                        <button className="quiet" onClick={retrieve} disabled={sync}>
+                          <RefreshCw size={15} />
+                          {sync ? "Checking…" : "Refresh"}
+                        </button>
+                      )}
+                    </div>
+                    {(keys as string[]).map(
+                      (k) => report[k] && <EvidenceCard key={k} item={report[k]} open />,
+                    )}
+                  </section>
+                ))}
               </div>
             )}
-            {visits.map((v) => {
-              const rows = events.filter((e) => e.run === v.run),
-                l = find(rows, "generate_lead"),
-                r = find(rows, "crm_received"),
-                fix = find(rows, "repair")
-              return (
-                <button key={v.run} className="row" onClick={() => change(v.run)}>
-                  <span>
-                    <strong>{l?.detail.id || "Visitor"}</strong>
-                    <small>{time(v.at)}</small>
-                  </span>
-                  <span>
-                    {v.detail.channel}
-                    <small>{v.detail.campaign}</small>
-                  </span>
-                  <span>
-                    {l ? l.detail.from + " → " + l.detail.to : "No lead"}
-                    <small>{l?.detail.estimate}</small>
-                  </span>
-                  <span>
-                    {r ? (fix ? "ID restored" : r.detail.click ? "ID retained" : "No click ID") : "—"}
-                    <small>{r?.detail.source}</small>
-                  </span>
-                  <b className={r ? "good" : "warn"}>
-                    {r
-                      ? find(rows, "booked")
-                        ? "Booked"
-                        : find(rows, "qualified")
-                          ? "Qualified"
-                          : "New"
-                      : l
-                        ? "Missing"
-                        : "Visit"}
-                  </b>
-                  <ChevronRight size={17} />
-                </button>
-              )
-            })}
-          </section>
-        ) : (
-          <div className="sources">
-            {[
-              ["Google integrations", ["ga4", "gtm", "search"]],
-              ["First-party records", ["visit", "lead", "crm", "funnel", "settings"]],
-            ].map(([heading, keys], i) => (
-              <section className="card" key={i}>
-                <div className="line">
-                  <strong>{heading}</strong>
-                  {!i && (
-                    <button className="quiet" onClick={retrieve} disabled={sync}>
-                      <RefreshCw size={15} />
-                      {sync ? "Checking…" : "Refresh"}
-                    </button>
-                  )}
-                </div>
-                {(keys as string[]).map((k) => report[k] && <EvidenceCard key={k} item={report[k]} open />)}
-              </section>
-            ))}
-          </div>
+          </>
         )}
         <footer>
           <span>WhereDidMyLeadsGo · A Tall Karol demo</span>
-          <span>Shared links open a new test. Your CRM stays private to this browser.</span>
+          <span>
+            {tab === 3
+              ? "Read-only demo · Shared views exclude private chat and test runs."
+              : "Shared links open a new test. Your CRM stays private to this browser."}
+          </span>
         </footer>
       </div>
     </main>
