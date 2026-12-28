@@ -1,4 +1,16 @@
-import { type Cell, type Query, change, display, keys, parseQuery, releases, run, scopeText } from "./cube"
+import {
+  type Cell,
+  type Query,
+  boundaries,
+  change,
+  display,
+  keys,
+  parseQuery,
+  releases,
+  run,
+  scopeText,
+} from "./cube"
+import { describe, columns } from "./history"
 export type Operation = { a: string | number; op: "+" | "-" | "*" | "/" | "share"; b: string | number }
 export type Book = { reads: Query[]; math: Operation[]; log: boolean }
 export type Analysis = {
@@ -43,21 +55,41 @@ export function makeSheet(book: Book) {
   const values: Record<string, string> = {},
     raw = new Map<string, number>()
   const groups = book.reads.map((q) => run(q))
-  function facts(cell: Cell, id: string) {
+  function facts(cell: Cell, id: string, cells: Cell[]) {
     const put = (name: string, text: string, v?: unknown) => {
       const ref = id + "." + name
       values[ref] = text
       if (typeof v === "number" && isFinite(v)) raw.set(ref, v)
     }
     put("group", cell.label)
+    if (cell.rows.length === 1 && cell.now.details) {
+      describe(cell.rows[0]).forEach((value, i) => {
+        const key = columns[i].toLowerCase().replace(/[^a-z]+/g, "_")
+        put("record_" + key, String(value === "" ? "Not recorded" : value), value)
+      })
+    }
     for (const [k, v] of Object.entries(cell.now)) {
       put(k, display(k, v), v)
-      const p = cell.prior?.[k as keyof typeof cell.prior]
+      const metric = k as keyof Cell["now"]
+      const p = cell.prior?.[metric]
+      // Only additive measures can be combined across disjoint groups.
+      if (cells.length > 1 && typeof v === "number" && !/Rate$|^cost|^avg|^median/.test(k)) {
+        for (const previous of [false, true]) {
+          const part = previous ? p : v
+          if (typeof part !== "number") continue
+          const total = cells.reduce((sum, c) => sum + Number((previous ? c.prior : c.now)?.[metric]), 0)
+          if (total > 0)
+            put(
+              (previous ? "prior_share_" : "share_") + k,
+              display("Rate", part / total) + " (" + display(k, part) + " of " + display(k, total) + ")",
+              part / total,
+            )
+        }
+      }
       if (p === undefined) continue
       put("prior_" + k, display(k, p), p)
       if (typeof v === "number" && typeof p === "number") {
         put("delta_" + k, change(k, v, p), v - p)
-        if (p !== 0 && !k.endsWith("Rate")) put("pct_" + k, display("Rate", (v - p) / p), (v - p) / p)
       }
     }
     if (cell.rows.length) put("example", cell.rows[0].id)
@@ -66,7 +98,10 @@ export function makeSheet(book: Book) {
     const q = book.reads[i]
     const caption = scopeText(q)
     values[letter(i) + ".scope"] = caption
-    cells.forEach((g, j) => facts(g, letter(i) + (j + 1)))
+    const days = boundaries(q).length
+    values[letter(i) + ".days"] = String(days)
+    if (days % 7 === 0) values[letter(i) + ".weeks"] = String(days / 7)
+    cells.forEach((g, j) => facts(g, letter(i) + (j + 1), cells))
     if (book.log)
       releases(q).forEach((r, j) => {
         values[letter(i) + ".log" + (j + 1)] = r

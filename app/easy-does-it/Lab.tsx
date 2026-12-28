@@ -338,7 +338,7 @@ export default function Lab() {
         </div>
       </header>
       <div className="bound pad">
-        <Investigation active={tab === 3} live={() => view(0)} />
+        <Investigation readyToAsk={!loading} active={tab === 3} live={() => view(0)} />
         {tab !== 3 && (
           <>
             <div className="heading">

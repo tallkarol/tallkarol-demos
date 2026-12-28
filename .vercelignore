@@ -5,3 +5,4 @@ scripts/check-easy-google.mjs
 scripts/check-easy.cjs
 scripts/easy-does-it.sql
 scripts/edi/
+.next-verify/

@@ -927,3 +927,41 @@
 .invest .printrefs a {
   font-size: 12px;
 }
+.invest .workpaper h3 {margin:0}
+.invest .workpaper .rowtools>span{font-size:12px;color:var(--muted);margin-left:auto}
+.invest .workpaper article{margin:18px 0 24px}
+.invest .workpaper h4 {
+ display:flex;align-items:center;gap:12px;
+ background:#e9f3ee;border-radius:10px;padding:12px 14px;
+ font-size:13px;font-weight:600;line-height:1.55;overflow-wrap:anywhere
+}
+.invest .workpaper h4 b {background:#125148;color:#fffefa;min-width:26px;text-align:center;padding:3px;border-radius:6px}
+.invest .workpaper td small{display:block;color:#546a65;font-size:12px}
+.invest .workpaper .support{padding:16px 0 4px;font-size:13px}
+.invest .workpaper .support .itext+.itext{margin-left:7px}
+.invest .workpaper .longtext{white-space:normal;text-align:left;min-width:245px;max-width:510px;line-height:1.55}
+.invest .workpaper .longtext strong{font-weight:550}
+.invest .workpaper .raw {font-size:13px}
+.invest .workpaper .raw summary{color:var(--brand);font-weight:650;padding:11px 0}
+.invest .workpaper .raw .tbl{max-height:300px}
+.invest .workpaper .raw td{padding:9px 10px}
+.invest .workpaper .logentry{margin:10px 0 0;padding-left:14px;border-left:3px solid #d5e0d9;font-size:13px;overflow-wrap:anywhere}
+.invest .arithmetic {font-family:var(--font-tk-display);font-size:18px;font-weight:650;color:#fffefa;background:#143d37;padding:13px 15px;border-radius:10px;margin-top:18px;overflow-wrap:anywhere}
+.invest .turn p{white-space:pre-line;overflow-wrap:anywhere}
+.invest .turn small {line-height:1.6;overflow-wrap:anywhere}
+.invest .turn .refs{padding-bottom:4px}
+.invest .turn .refs .more{background:#f4ebdf;color:#874319}
+.invest .dialogue:has(.turn){height:310px;scrollbar-color:#97bdb1 transparent}
+.invest .dialogue .working{font-size:13px;padding:15px 3px;display:flex;align-items:center;gap:9px}
+.invest .dialogue .working svg{flex-shrink:0}
+.invest .analyst:has(.turn) .aihelp{font-size:11px}
+.invest .workpaper .rowtools .itext{margin-left:0}
+.invest .workpaper .rowtools .itext:first-of-type{margin-left:auto}
+@media (max-width:640px){
+ .invest .workpaper .rowtools>span{margin:0}
+ .invest .workpaper h4{padding:11px;font-size:12px;align-items:start}
+ .invest .workpaper .support .itext,.invest .workpaper .rowtools .itext:first-of-type{margin-left:0}
+ .invest .workpaper .rowtools {gap:9px}
+ .invest .dialogue:has(.turn){height:auto;max-height:390px}
+ .invest .turn .refs button{min-height:36px}
+}

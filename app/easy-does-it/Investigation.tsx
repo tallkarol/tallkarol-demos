@@ -47,10 +47,13 @@ import {
   type Row,
   type Scope,
 } from "@/lib/journey/edi/history"
-import { finding, resolve, type Ref } from "@/lib/journey/edi/findings"
+import { finding, type Ref } from "@/lib/journey/edi/findings"
+import { Workpaper } from "./Workpaper"
+import { type Analysis, shareRecipe, sharedBook, blank } from "@/lib/journey/edi/workbook"
+import { scopeText } from "@/lib/journey/edi/cube"
 import { home } from "@/lib/journey/edi/model"
 
-type Turn = { q: string; scope: Scope; topic: string; id?: string; engine: string }
+type Turn = { q: string; scope: Scope; topic?: string; id?: string; engine: string; analysis?: Analysis }
 const label = (s: Scope) => [period(s.end, s.size), scopes[s.market], sources[s.campaign]].join(" · ")
 
 const weeks = Array.from({ length: 16 }, (_, i) => i)
@@ -637,9 +640,9 @@ function Evidence({
           <p>
             <strong>Read-only investigation.</strong> Anyone with this link can inspect and export the same
             fictional records. Links include the selected view and finding, never private questions or test
-            visits. Only the question and previous topic go to the AI for interpretation. The browser
-            calculates historical answers. Live tests use a separate 24-hour browser session. Google reports
-            are restricted to Easy Does It and aggregate across visitors.
+            visits. The AI receives your question, up to two prior questions and their filters, and selected
+            demo evidence. The server calculates the figures. Live tests use a separate 24-hour browser
+            session. Google reports are restricted to Easy Does It and aggregate across visitors.
           </p>
         </div>
       </>
@@ -697,7 +700,16 @@ function Evidence({
   )
 }
 
-export default function Investigation({ active, live }: { active: boolean; live: () => void }) {
+export default function Investigation({
+  active,
+  live,
+  readyToAsk,
+}: {
+  active: boolean
+  live: () => void
+  readyToAsk: boolean
+}) {
+  const [work, setWork] = useState<Analysis>()
   const [s, set] = useState(initial),
     [panel, setPanel] = useState(0),
     [filter, setFilter] = useState(0),
@@ -727,7 +739,20 @@ export default function Investigation({ active, live }: { active: boolean; live:
       const record = records.find((r) => r.id === a.get("id"))?.id || ""
       setId(record)
       const topic = a.get("finding") || ""
-      if (topics.includes(topic))
+      const book = sharedBook(a.get("analysis") || "")
+      if (book) {
+        const analysis: Analysis = {
+          book,
+          answer:
+            "This view uses the original filters and recalculates the figures from the case records. Inspect the analysis below. Questions, commentary, assumptions and live reports stay private.",
+          engine: "Recalculated",
+          rounds: 0,
+          status: "answered",
+        }
+        setWork(analysis)
+        setPanel(7)
+        chat([{ q: "Shared analysis", scope, engine: analysis.engine, analysis }])
+      } else if (topics.includes(topic))
         chat([
           {
             q: "Shared finding",
@@ -743,15 +768,18 @@ export default function Investigation({ active, live }: { active: boolean; live:
   useEffect(() => {
     if (!active || !ready) return
     const a = params(s)
-    if (panel) a.set("view", String(panel))
+    if (panel && panel !== 7) a.set("view", String(panel))
     if (panel === 4 && filter) a.set("filter", String(filter))
     if (panel === 4 && id) a.set("id", id)
-    if (last && label(last.scope) === label(s)) {
+    if (panel === 7 && work) {
+      const recipe = shareRecipe(work.book)
+      if (recipe) a.set("analysis", recipe)
+    } else if (last?.topic && label(last.scope) === label(s)) {
       a.set("finding", last.topic)
       if (last.id) a.set("request", last.id)
     }
     window.history.replaceState(null, "", home + (a.toString() === params(initial).toString() ? "" : "?" + a))
-  }, [s, panel, filter, id, last, ready, active])
+  }, [s, panel, filter, id, last, ready, active, work])
   useEffect(() => {
     const box = history.current
     if (box) box.scrollTop = box.scrollHeight
@@ -766,6 +794,7 @@ export default function Investigation({ active, live }: { active: boolean; live:
   function update(scope: Scope) {
     ++sequence.current
     wait(false)
+    setWork(undefined)
     set(normalize(scope))
     setId("")
     setPanel(0)
@@ -775,30 +804,47 @@ export default function Investigation({ active, live }: { active: boolean; live:
   }
   async function ask(raw: string) {
     const q = raw.trim()
-    if (!q || busy) return
+    if (!q || busy || !readyToAsk) return
     const serial = ++sequence.current
     wait(true)
     type("")
-    const previous = last?.topic || ""
-    let plan = { topic: "", engine: "Direct record check" }
+    const previous = turns
+      .filter((t) => t.analysis && t.analysis.status !== "unavailable" && t.q !== "Shared analysis")
+      .slice(-2)
+      .map((t) => ({ question: t.q, book: t.analysis!.book }))
+    while (JSON.stringify(previous).length > 8500) previous.shift()
+    let analysis: Analysis
     try {
-      const r = await fetch("/api/easy-does-it", {
+      const response = await fetch("/api/easy-does-it", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, previous, history: "weekly" }),
-        signal: AbortSignal.timeout(9000),
+        body: JSON.stringify({
+          question: q,
+          history: "weekly",
+          scope: JSON.stringify(s),
+          context: JSON.stringify(previous),
+        }),
+        signal: AbortSignal.timeout(52000),
       })
-      if (r.ok) plan = await r.json()
-    } catch {}
+      if (!response.ok) throw Error()
+      analysis = await response.json()
+      if (!analysis.book) throw Error()
+    } catch {
+      analysis = {
+        book: blank(),
+        answer: "I couldn’t reach the analyst. Please retry. No conclusion was verified.",
+        engine: "Connection interrupted",
+        rounds: 0,
+        status: "unavailable",
+      }
+    }
     if (serial !== sequence.current) return
-    const selection = resolve(q, s, previous, plan.topic)
-    set(selection.scope)
-    const turn = { ...selection, q, engine: plan.engine }
-    chat((h) => [...h.slice(-11), turn])
-    const first = finding(selection.scope, selection.topic, selection.id).refs[0]
-    setPanel(first.panel)
-    setFilter(first.filter || 0)
-    setId(first.id || "")
+    chat((h) => [...h.slice(-11), { q, scope: s, analysis, engine: analysis.engine }])
+    const hasEvidence = analysis.book.reads.length || analysis.book.math.length || analysis.live?.length
+    setWork(hasEvidence ? analysis : undefined)
+    setPanel(hasEvidence ? 7 : 0)
+    setFilter(0)
+    setId("")
     wait(false)
   }
   const flags = checks(n).filter(([a]) => a).length
@@ -915,7 +961,7 @@ export default function Investigation({ active, live }: { active: boolean; live:
                 </div>
                 <div className="prompts">
                   {prompts.map((q) => (
-                    <button key={q} onClick={() => ask(q)}>
+                    <button key={q} disabled={!readyToAsk} onClick={() => ask(q)}>
                       {q}
                       <ArrowUpRight size={16} />
                     </button>
@@ -924,7 +970,43 @@ export default function Investigation({ active, live }: { active: boolean; live:
               </div>
             ) : (
               turns.map((turn, i) => {
-                const reply = finding(turn.scope, turn.topic, turn.id)
+                if (turn.analysis) {
+                  const a = turn.analysis
+                  const evidence = a.book.reads.length || a.book.math.length || a.live?.length
+                  return (
+                    <div key={i} className="turn">
+                      <strong>{turn.q}</strong>
+                      <small>
+                        {a.engine}
+                        {a.status === "limited" ? " · Evidence limit" : ""}
+                        {a.book.reads.length === 1
+                          ? " · " + scopeText(a.book.reads[0])
+                          : a.book.reads.length > 1
+                            ? " · " + a.book.reads.length + " record queries"
+                            : ""}
+                      </small>
+                      <p>{a.answer}</p>
+                      <div className="refs">
+                        {!!evidence && (
+                          <button
+                            onClick={() => {
+                              setWork(a)
+                              open({ panel: 7, label: "Analysis" })
+                            }}
+                          >
+                            Inspect calculations ↗
+                          </button>
+                        )}
+                        {a.status === "unavailable" && (
+                          <button className="more" onClick={() => ask(turn.q)} disabled={busy}>
+                            Retry question
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                }
+                const reply = finding(turn.scope, turn.topic!, turn.id)
                 return (
                   <div className="turn" key={i}>
                     <strong>{turn.q}</strong>
@@ -946,7 +1028,7 @@ export default function Investigation({ active, live }: { active: boolean; live:
             )}
             {busy && (
               <div className="working">
-                <RefreshCw size={18} /> Checking records…
+                <RefreshCw size={18} /> Investigating the records…
               </div>
             )}
           </div>
@@ -963,15 +1045,20 @@ export default function Investigation({ active, live }: { active: boolean; live:
               maxLength={350}
               onChange={(e) => type(e.target.value)}
             />
-            <button aria-label="Ask Daedalus" disabled={busy || !question.trim()}>
+            <button aria-label="Ask Daedalus" disabled={busy || !readyToAsk || !question.trim()}>
               <ArrowUp size={19} />
             </button>
           </form>
-          <small className="aihelp">Fictional questions only · Answers calculated from records</small>
+          <small className="aihelp">Fictional questions only · Check the calculations</small>
         </section>
       </div>
       <section className="evidence" ref={evidence}>
         <div className="tabs">
+          {work && (
+            <button aria-pressed={panel === 7} onClick={() => open({ panel: 7, label: "Analysis" })}>
+              Analysis
+            </button>
+          )}
           {panels.map((name, i) => (
             <button key={i} aria-pressed={i === panel} onClick={() => open({ label: name, panel: i })}>
               {name}
@@ -980,7 +1067,11 @@ export default function Investigation({ active, live }: { active: boolean; live:
           ))}
         </div>
         <div className="inside">
-          <Evidence {...{ s, panel, id, open, update }} f={filter} />
+          {panel === 7 && work ? (
+            <Workpaper key={JSON.stringify(work.book)} analysis={work} />
+          ) : (
+            <Evidence {...{ s, panel, id, open, update }} f={filter} />
+          )}
         </div>
       </section>
       <div className="try">

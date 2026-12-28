@@ -50,59 +50,63 @@ const home = origin + "/easy-does-it"
     }
     if (process.argv.includes("--preview")) return
     await resize(1440)
-    async function ask(q, regex) {
-      await p.locator(".analyst input").fill(q)
-      const response = p.waitForResponse(
-        (r) => r.request().method() === "POST" && r.url().endsWith("/api/easy-does-it"),
+    if (process.env.EDI_LIVE) {
+      async function ask(q, regex) {
+        await p.locator(".analyst input").fill(q)
+        const response = p.waitForResponse(
+          (r) => r.request().method() === "POST" && r.url().endsWith("/api/easy-does-it"),
+          { timeout: 55000 },
+        )
+        await p.locator(".analyst input").press("Enter")
+        const r = await response
+        assert.ok(r.ok(), r.status() + " chat")
+        const a = await r.json()
+        await p.locator(".turn").last().getByText(q, { exact: true }).waitFor()
+        const t = await p.locator(".turn").last().innerText()
+        console.log(t.slice(0, 350))
+        assert.equal(a.status, "answered")
+        assert.match(a.answer, regex)
+        assert.ok(a.book.reads.length > 0)
+        await p.locator(".turn").last().locator(".refs button").first().click()
+        await p.locator(".workpaper").waitFor()
+      }
+      await ask(
+        "Across every market, give me the count of distinct qualified requests in the selected week.",
+        /\b64\b/,
       )
-      await p.locator(".analyst input").press("Enter")
-      const r = await response
-      assert.ok(r.ok(), r.status() + " chat")
-      const a = await r.json()
-      await p.locator(".turn").last().getByText(q, { exact: true }).waitFor()
-      const t = await p.locator(".turn").last().innerText()
-      console.log(q, a, t.slice(0, 280))
-      assert.match(t, regex)
+      await ask("Restrict that count to Charlotte only.", /\b40\b/)
+      const work = await text(".workpaper")
+      assert.match(work, /Charlotte/)
+      assert.match(work, /\b40\b/)
+      await click(".workpaper details summary")
+      await shot("proof")
+      await click(".share")
+      const url = await p.evaluate(() => window.shared)
+      assert.ok(
+        url.includes("analysis=") &&
+          !url.includes("Restrict") &&
+          !url.includes("context") &&
+          !url.includes("run="),
+      )
+      const other = await b.newPage({ viewport: { width: 375, height: 852 } })
+      await other.goto(url)
+      await other.locator(".workpaper").waitFor()
+      assert.equal(await other.locator(".workpaper").innerText(), work)
+      assert.match(await other.locator(".turn").innerText(), /Shared analysis/)
+      assert.ok(!(await other.locator(".turn").innerText()).includes("Restrict"))
+      assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+      await other.close()
     }
-    await ask(
-      "Why did reported conversions rise 20% while bookings fell 20%?",
-      /20 extra events.*80 → 64.*40 → 32/,
+    const legacy = await b.newPage()
+    await legacy.goto(
+      home + "?week=16&weeks=1&market=0&campaign=0&view=4&filter=1&id=DEMO-2-002&finding=events",
     )
-    await ask("Which campaign should I cut? What did each qualified lead actually cost?", /Meta.*\$[0-9]/)
-    await ask("What did a qualified lead actually cost?", /\$93.75/)
-    await ask("Which market lost the most bookings?", /Raleigh 12 → 5/)
-    await ask("What about Raleigh?", /24 → 10.*4 → 23/)
-    assert.equal(await p.getByLabel("Market", { exact: true }).inputValue(), "2")
-    await choose("Market", 0)
-    await ask(
-      "Can you tell me what changed in GTM on the day the problem started, and show your source?",
-      /GTM v18/,
-    )
-    await ask("Did late routing cause the drop?", /9 of 28/)
-    await ask("What was our revenue?", /unknown/)
-    await ask("Are we double counting leads?", /20 extra events/)
-    await p.locator(".turn").last().locator(".refs button").first().click()
-    await click(".tbl tbody button")
-    assert.match(await text(".recorddetail"), /express_complete/)
-    await shot("proof")
-    await click(".share")
-    const url = await p.evaluate(() => window.shared)
-    console.log("Share", url)
-    assert.ok(
-      url.includes("finding=events") &&
-        url.includes("id=DEMO-2") &&
-        !url.includes("Are") &&
-        !url.includes("run="),
-    )
-    const other = await b.newPage()
-    await other.goto(url)
-    await other.locator(".recorddetail").waitFor()
-    assert.match(await other.locator(".turn").innerText(), /Shared finding/)
-    assert.ok(!(await other.locator(".turn").innerText()).includes("Are we"))
-    await other.close()
+    await legacy.locator(".recorddetail").waitFor()
+    assert.match(await legacy.locator(".recorddetail").innerText(), /express_complete/)
+    assert.match(await legacy.locator(".turn").innerText(), /Shared finding/)
+    await legacy.close()
     await choose("Period", 4)
     assert.match(await text(".funnelgrid"), /24,000/)
-    await ask("Why did we spend more last month and book fewer jobs?", /\+\$4,000.*152 → 140/)
     await choose("Period", 1)
     await choose("Market", 3)
     await choose("Campaign", 2)
@@ -119,7 +123,10 @@ const home = origin + "/easy-does-it"
     await p.getByRole("button", { name: "Investigation", exact: true }).click()
     await p.locator(".intro").waitFor()
     assert.deepEqual(errors, [])
-    console.log("Passed investigation, desktop/mobile, filters, questions, private share and live entry.")
+    console.log(
+      "Passed investigation layout, filters, legacy share and live entry.",
+      process.env.EDI_LIVE ? "Live chat, follow-up and private share passed." : "Live AI skipped locally.",
+    )
   } finally {
     await b.close()
   }

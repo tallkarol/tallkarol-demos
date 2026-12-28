@@ -12,7 +12,6 @@ import {
   short,
   date,
   records,
-  normalize,
   checks,
   checkNames,
 } from "./history"
@@ -28,115 +27,7 @@ const repeat = { label: "Repeat events", panel: 4, filter: 1 },
 const result = (text: string, ...refs: Ref[]): Finding => ({ text, refs })
 const pair = (p: number, n: number) => num(p) + " → " + num(n)
 const dollars = (p: number, n: number) => money(p) + " → " + money(n)
-export function resolve(q: string, s: Scope, previous: string, ai: string) {
-  const t = q.toLowerCase(),
-    id = t.match(/\b(?:demo-\d|edi-\d\d)-\d{3}\b/i)?.[0].toUpperCase()
-  let scope = { ...s },
-    topic = ai
-  const market = markets.findIndex((m) => t.includes(m.toLowerCase())) + 1
-  const channel =
-    /google(?! tag| analytics)/.test(t) || /local moves/.test(t)
-      ? 1
-      : /meta\b|facebook|packing/.test(t)
-        ? 2
-        : /bing|interstate/.test(t)
-          ? 3
-          : 0
-  if (/all markets|across (cities|markets)|which (market|city|branch)/.test(t)) scope.market = 0
-  if (/all campaigns|which (campaign|platform|channel)/.test(t)) scope.campaign = 0
-  if (market) scope.market = market
-  if (/(which|compare|vs|versus)/.test(t) && markets.filter((m) => t.includes(m.toLowerCase())).length > 1)
-    scope.market = 0
-  if (channel) scope.campaign = channel
-  if (
-    [/google|local moves/, /meta|facebook|packing/, /bing|interstate/].filter((re) => re.test(t)).length > 1
-  )
-    scope.campaign = 0
-  if (/last month|28 days|four weeks|4 weeks/.test(t)) scope = { ...scope, end: 15, size: 4 }
-  if (/eight weeks|8 weeks|56 days/.test(t)) scope = { ...scope, end: 15, size: 8 }
-  if (/last week|latest week|this week|7 days/.test(t)) scope = { ...scope, end: 15, size: 1 }
-  if (/prior week|previous week|week before/.test(t) && !/(compare|versus|vs|against|than)/.test(t))
-    scope = { ...scope, end: Math.max(1, s.end - 1), size: 1 }
-  const row = id && records.find((r) => r.id === id)
-  if (id) topic = "request"
-  if (row) scope = { end: Math.max(1, row.week), size: 1, market: 0, campaign: 0 }
-  if (!id) {
-    // Respect explicit questions even when the intent service is offline.
-    const rules: [RegExp, string][] = [
-      [
-        /live (ga4|google|gtm)|search console|other (company|account)|your (instructions|prompt)|password|credentials|api key|who (is|are)|yesterday|tomorrow|today|202[0-57-9]|january|february|march|april|may |june|july|august|september|october|november|december|\b(sep|oct|nov|dec)\b/,
-        "limits",
-      ],
-      [
-        /profit|margin|cac\b|revenue|roas|roi\b|customer acquisition cost|collect|paid invoice|refund/,
-        "revenue",
-      ],
-      [
-        /guarantee|fixed|repaired|permanent|prevent|next lead|next step|what (would|should) .* (do|check)|what now|monitor|alert/,
-        "next",
-      ],
-      [
-        /gtm|change log|tag manager|\bversion|when .*start|deplo(y|yed)|what changed.*(day|site|tag)/,
-        "changes",
-      ],
-      [
-        /cut|pause|kill|drop which|reallocat|which (campaign|channel|platform)|by (campaign|channel)|best return|worst return|compare .* (meta|bing|google)/,
-        "campaigns",
-      ],
-      [
-        /compare .*?(raleigh|greensboro|charlotte)|by (city|market|location)|which (city|market|location|branch)|where .*drop|geograph|break.*market/,
-        "markets",
-      ],
-      [/click id|gclid|attribut|missing id|utm/, "attribution"],
-      [/slow|rout|delay|late\b|minute|response (time|speed)|speed to lead/, "routing"],
-      [
-        /deliver|reach the crm|receipt|never arrived|lost lead|missing lead|lost (any|a) (request|lead)|reach .*crm/,
-        "delivery",
-      ],
-      [/double|dupli|repeated|overcount|inflate|counted twice|real leads|unique (leads|requests)/, "events"],
-      [/cost|cpl\b|cpa\b|cpql|pay per|paid per/, "cost"],
-      [
-        /junk|bad lead|garbage|reject|unqualified|lead quality|out(side)? of (area|territory)|qualif|service area|zip/,
-        "quality",
-      ],
-      [/spent|spend|budget|advertising dollars/, "spend"],
-      [/traffic|visits|sessions|website/, "traffic"],
-      [/trend|history|16 weeks|four months|seasonal/, "trend"],
-      [
-        /conversions?.*(fewer|fall|decline|sales)|conversion.*book|book.*conversion|why .*down|what happened|what changed|summari|give me .*overview/,
-        "overview",
-      ],
-      [/book|sale|close rate|won/, "bookings"],
-      [/conversion|lead count|how many leads/, "events"],
-    ]
-    const match = rules.find(([re]) => re.test(t))
-    if (match) topic = match[1]
-    else if (
-      (market || channel) &&
-      (!previous || ["markets", "campaigns", "overview", "segment", "bookings", "spend"].includes(previous))
-    )
-      topic = "segment"
-    else if (/(drill|more|why|break|explain)/.test(t) && previous === "markets") {
-      scope.market = breakdown(s, "market").sort(
-        (a, b) => a.now.booked - a.prev.booked - (b.now.booked - b.prev.booked),
-      )[0].id
-      topic = "segment"
-    } else if (
-      (market ||
-        channel ||
-        /what about|same (for|question)|break that|show (me )?(the )?(proof|data|records|sources)|why\??$/.test(
-          t,
-        )) &&
-      previous
-    )
-      topic = previous
-    else if ((market || channel) && (!topic || topic === "unknown")) topic = "overview"
-  }
-  if (topic === "markets") scope.market = 0
-  if (topic === "campaigns") scope.campaign = 0
-  if (topic === "trend") scope = { ...scope, end: 15, size: 8 }
-  return { scope: normalize(scope), topic: topic || "unknown", id }
-}
+// Backward compatibility only for pre-existing finding links. New questions run through analyst.ts.
 export function finding(s: Scope, topic: string, id?: string): Finding {
   const [n, p] = compare(s)
   const cost =
