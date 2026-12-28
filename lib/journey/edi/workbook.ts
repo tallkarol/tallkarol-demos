@@ -105,6 +105,10 @@ export function makeSheet(book: Book) {
     values[letter(i) + ".days"] = String(days)
     if (days % 7 === 0) values[letter(i) + ".weeks"] = String(days / 7)
     cells.forEach((g, j) => facts(g, letter(i) + (j + 1), cells))
+    // Keep the full filtered population addressable beside the breakdown.
+    // Recompute rates, medians and unit costs from the original rows.
+    const total = q.by.length && cells.length > 1 ? run({ ...q, by: [] })[0] : undefined
+    if (total) facts(total, letter(i), [total])
     // Rank unrounded numbers, not formatted strings. Keep all ties and skip
     // undefined rates. Negative movement and low current value are distinct.
     const extremes: string[] = []
@@ -141,7 +145,7 @@ export function makeSheet(book: Book) {
       releases(q).forEach((r, j) => {
         values[letter(i) + ".log" + (j + 1)] = r
       })
-    return { caption, cells, extremes }
+    return { caption, cells, total, extremes }
   })
   const operand = (v: string | number) => {
     if (typeof v === "number") return v

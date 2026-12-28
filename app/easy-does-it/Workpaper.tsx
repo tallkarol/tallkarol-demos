@@ -79,9 +79,11 @@ export function Workpaper({ analysis }: { analysis: Analysis }) {
           ))}
         </div>
       )}
-      {sheet.blocks.map(({ caption, cells, extremes }, index) => {
+      {sheet.blocks.map(({ caption, cells: groups, total, extremes }, index) => {
+        const cells = total ? [...groups, total] : groups
+        const cellId = (i: number) => letter(index) + (cells[i] === total ? "" : i + 1)
         const q = book.reads[index]
-        const chosen = cells.findIndex((_, i) => letter(index) + (i + 1) === selected)
+        const chosen = cells.findIndex((_, i) => cellId(i) === selected)
         const cell = cells[chosen]
         const before = prior && q.compare
         const rows = cell && (before ? cell.before : cell.rows)
@@ -114,7 +116,7 @@ export function Workpaper({ analysis }: { analysis: Analysis }) {
                   </thead>
                   <tbody>
                     {cells.map((c, i) => {
-                      const ref = letter(index) + (i + 1)
+                      const ref = cellId(i)
                       return (
                         <tr key={ref} className={selected === ref ? "chosen" : ""}>
                           <td>

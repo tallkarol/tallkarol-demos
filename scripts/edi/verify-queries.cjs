@@ -43,9 +43,19 @@ for (let w = 1; w < 16; w++) {
     by: ["market"],
   })
   const {
-    blocks: [{ cells }],
+    blocks: [{ cells, total }],
     values,
   } = makeSheet({ reads: [prepared], log: false, math: [] })
+  for (const prior of [false, true]) {
+    const rows = traffic.filter((r) => r.week === w - Number(prior))
+    const spend = rows.reduce((n, r) => n + r.dollars, 0)
+    const visits = rows.reduce((n, r) => n + r.visits, 0)
+    const population = prior ? total.prior : total.now
+    assert.equal(population.spend, spend)
+    assert.equal(population.costPerVisit, spend / visits)
+    assert.equal(population.requests, records.filter((r) => r.week === w - Number(prior)).length)
+    assert.equal(values[prior ? "A.prior_requests" : "A.requests"], String(population.requests))
+  }
   for (const k of prepared.metrics) {
     for (const delta of [false, true]) {
       const range = values["A.range_" + (delta ? "delta_" : "") + k]

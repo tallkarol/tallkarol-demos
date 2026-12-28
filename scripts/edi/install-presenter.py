@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 root = pathlib.Path(__file__).resolve().parents[2]
 home = pathlib.Path.home()
@@ -47,8 +48,26 @@ config = {
     "KeepAlive": {"SuccessfulExit": False},
     "ThrottleInterval": 20,
 }
-if agent.exists():
-    subprocess.run(["launchctl", "bootout", domain + "/" + label], check=False)
+service = domain + "/" + label
+def loaded():
+    return subprocess.run(["launchctl", "print", service], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0
+
+if agent.exists() and loaded():
+    subprocess.run(["launchctl", "bootout", service], check=True)
+    # bootout returns while launchd may still be releasing the old label.
+    for _ in range(50):
+        time.sleep(0.2)
+        if not loaded():
+            break
+    else:
+        raise SystemExit("Previous presenter still running")
 agent.write_bytes(plistlib.dumps(config))
-subprocess.run(["launchctl", "bootstrap", domain, str(agent)], check=True)
+for _ in range(5):
+    result = subprocess.run(["launchctl", "bootstrap", domain, str(agent)], capture_output=True)
+    if result.returncode == 0:
+        break
+    time.sleep(1)
+else:
+    raise SystemExit(result.stderr.decode())
 print("Installed", label, bundle.name)

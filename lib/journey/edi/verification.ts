@@ -50,7 +50,8 @@ export function reconstruct(a: Analysis) {
   if (a.citations?.some((k) => !Object.hasOwn(cells, k))) return null
   const basis: Record<string, unknown> = {}
   for (const [i, block] of sheet.blocks.entries()) {
-    for (const [j, g] of block.cells.entries()) {
+    const groups = block.total ? [...block.cells, block.total] : block.cells
+    for (const [j, g] of groups.entries()) {
       const totals = (prior: boolean) => {
         const ads = prior ? g.priorAds : g.ads
         return {
@@ -63,7 +64,10 @@ export function reconstruct(a: Analysis) {
             : {}),
         }
       }
-      basis["ABCDEF"[i] + (j + 1)] = { now: totals(false), ...(g.prior ? { prior: totals(true) } : {}) }
+      basis["ABCDEF"[i] + (g === block.total ? "" : j + 1)] = {
+        now: totals(false),
+        ...(g.prior ? { prior: totals(true) } : {}),
+      }
     }
   }
   return {
@@ -87,7 +91,7 @@ function validSupport(packet: Packet, value: unknown): string[] {
     !refs.some(
       (k) =>
         k !== "coverage" &&
-        !/^(?:H\d+|[A-F]\.(scope|weeks|days)|[A-F]\d+\.group)$/.test(k) &&
+        !/^(?:H\d+|[A-F]\.(scope|weeks|days)|[A-F]\d*\.group)$/.test(k) &&
         packet.cells[k] !== "n/a",
     )
   )
