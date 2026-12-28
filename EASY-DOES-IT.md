@@ -30,8 +30,8 @@
 
 ## Before a live pitch
 
-1. On the studio Mac, open **Live Google reports.command** in this folder and keep the window open. The reader responds to requests for this demo only. A guest needs only the public link. There is no login or software install for them.
-2. Open **Sources** and choose **Refresh**. Check **Verified** and the UTC timestamps for each integration. Reports can take a few seconds. Give GA4 time to process events, then refresh after about a minute. If a Google report shows **Snapshot**, it is the last successful read. Reopen the launcher if disconnected. Chat and the website-to-CRM trace still work with snapshots.
+1. Send the [fresh walkthrough](https://demos.tallkarol.com/easy-does-it?source=google&case=crm) or choose **Share demo**. Anyone with the link can run the demo. Google reporting runs in the cloud on demand. No sign-in, installation or open studio computer is required.
+2. Open **Sources** and choose **Refresh**. Check **Verified** and the UTC timestamps for each integration. Allow about a minute for GA4 to process the test visit and refresh again. **Snapshot** means the demo is showing an earlier successful read for that source. Check its timestamp before citing the figures. Other sources, chat and the live trace can keep working independently.
 3. For the Google portion, check **GTM loaded** on the mover page after opting in. If the browser reports GTM unavailable, the first-party trace still works. Use a presentation browser that permits Google tags if you need to show collection.
 4. Use only fictional questions. The app sends questions and the selected demo evidence to the model. Never enter client or personal information.
 
@@ -45,6 +45,6 @@
 
 ## Operator notes
 
-The browser cookie lasts 24 hours. The existing cleanup route removes demo events older than seven days. The hosted app only receives filtered reports from the studio reader. Direct Google access using the dedicated cloud identity still needs property permissions. No studio Google key is deployed. The report reader listens for empty refresh notifications, never for visitor-supplied queries.
+The browser cookie lasts 24 hours. The existing cleanup route removes demo events older than seven days. The [Railway reader](scripts/easy-reader/README.md) returns only the approved moving company reports. The studio credential stays on Railway. The app keeps dated snapshots in the demo database.
 
-The local reader uses Node 22+, the studio tracking adapter and the unpooled demos database connection in the ignored local environment. The schema is in `scripts/easy-does-it.sql`. To verify with Playwright available, run `npm run typecheck` and `EDI_LIVE=1 node scripts/check-easy.cjs blocked crm lost duplicate denied full`. This creates fictional demo records and sends opt-in test events to the isolated demo property.
+Run `node scripts/check-easy-google.mjs --isolation --refresh` to test the public link and compare two live reads. The schema is in `scripts/easy-does-it.sql`. With Playwright available, run `npm run typecheck` and `EDI_LIVE=1 node scripts/check-easy.cjs blocked crm lost duplicate denied full`. This creates fictional demo records and sends opt-in test events to the isolated property.

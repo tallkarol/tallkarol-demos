@@ -80,12 +80,17 @@ async function read(token, url, body = undefined) {
 
 async function realtime(token) {
   const props = "https://analyticsadmin.googleapis.com/v1beta/properties/571785493"
-  const [property, stream] = await Promise.all([
+  // Realtime totals cover the whole property. Stop if a second stream ever appears.
+  const [property, list] = await Promise.all([
     read(token, props),
-    read(token, props + "/dataStreams/16642325524"),
+    read(token, props + "/dataStreams?pageSize=2"),
   ])
+  const stream = list.dataStreams?.[0]
   if (
     property.displayName !== "Easy Does It Moving Co. - Demo" ||
+    list.nextPageToken ||
+    list.dataStreams?.length !== 1 ||
+    stream?.name !== "properties/571785493/dataStreams/16642325524" ||
     stream.webStreamData?.measurementId !== mid ||
     stream.webStreamData?.defaultUri + "/index.html" !== page
   )
@@ -153,7 +158,10 @@ async function organic(token) {
   const row = result.rows?.find((x) => x.keys?.[0] === page)
   if (
     result.rows?.length &&
-    (!row || !Number.isSafeInteger(row.clicks) || !Number.isSafeInteger(row.impressions))
+    (result.rows.length !== 1 ||
+      !row ||
+      !Number.isSafeInteger(row.clicks) ||
+      !Number.isSafeInteger(row.impressions))
   )
     throw Error("page")
   return {

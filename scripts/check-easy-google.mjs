@@ -2,8 +2,35 @@
 import assert from "node:assert/strict"
 
 const endpoint = "https://demos.tallkarol.com/api/easy-does-it"
+const reader = "https://edi-google-reader-production.up.railway.app/report"
 const names = ["ga4", "gtm", "search"]
 const times = {}
+async function isolation() {
+  for (const [url, options, status] of [
+    [reader, {}, 403],
+    [reader, { headers: { authorization: "Bearer invalid" } }, 403],
+    [reader + "?property=other", {}, 404],
+    [reader, { method: "POST" }, 404],
+    [endpoint + "?sources=1&property=other", {}, 400],
+    [endpoint + "?sources=1&page=https%3A%2F%2Fexample.org", {}, 400],
+    [endpoint + "?sources=1&container=other", {}, 400],
+    [
+      endpoint,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: new URL(endpoint).origin },
+        body: JSON.stringify({ question: "What is the lead count?", property: "other" }),
+      },
+      400,
+    ],
+  ]) {
+    const r = await fetch(url, { ...options, redirect: "error", signal: AbortSignal.timeout(12000) })
+    assert.equal(r.status, status)
+    if (url.startsWith(reader)) assert.equal(await r.text(), "")
+    else assert.deepEqual(Object.keys(await r.json()), ["error"])
+  }
+  console.log("Passed reader authorization and rejected custom page, property and container selectors.")
+}
 async function check() {
   const res = await fetch(endpoint + "?sources=1", { cache: "no-store", signal: AbortSignal.timeout(24000) })
   assert.equal(res.status, 200)
@@ -37,6 +64,7 @@ async function check() {
     geo.Clicks,
   )
 }
+if (process.argv.includes("--isolation")) await isolation()
 await check()
 if (process.argv.includes("--refresh")) {
   await new Promise((resolve) => setTimeout(resolve, 45000))

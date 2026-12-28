@@ -86,11 +86,26 @@ export async function ask(
           if (
             refs.includes("search") &&
             report.search.values.Clicks === "No rows" &&
-            /\b(no|zero|0) (organic |search |recorded |reported )?(clicks|impressions)\b|\b(clicks|impressions)( (are|were|of|total))? (zero|0)\b/i.test(
+            (/\b(no|zero|0) (organic |search |recorded |reported )?(clicks|impressions)\b|\b(clicks|impressions)( (are|were|of|total))? (zero|0)\b/i.test(
               text,
-            )
-          )
-            continue
+            ) ||
+              (/noindex/i.test(text) &&
+                /because|due to|prevents|caused|as the page|explains why/i.test(text)))
+          ) {
+            const label =
+              report.search.status === "Verified"
+                ? "Search Console returned"
+                : "The saved Search Console report shows"
+            return {
+              text:
+                label +
+                " no rows for this page for " +
+                report.search.values["Dates (PT)"] +
+                " [search]. The page requests no indexing [settings]. The report doesn’t establish the cause or the click count. Paid test visits don’t count as organic clicks [search].",
+              refs: ["search", "settings"],
+              engine: "Verified Search Console check",
+            }
+          }
           if (
             refs.includes("crm") &&
             report.crm.values["Mapping repaired · click"] &&

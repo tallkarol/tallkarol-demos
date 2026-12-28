@@ -22,7 +22,10 @@ function reply(body: object, status = 200, visitor?: string) {
 }
 export async function GET(req: NextRequest) {
   const v = req.cookies.get(cookie)?.value
-  if (req.nextUrl.searchParams.has("sources")) return reply({ sources: await google() })
+  if (req.nextUrl.search) {
+    if (req.nextUrl.search !== "?sources=1") return reply({ error: "Unknown demo request" }, 400)
+    return reply({ sources: await google() })
+  }
   return v && uuid.test(v) ? reply({ events: await records(v) }) : reply({ events: [] }, 200, randomUUID())
 }
 export async function POST(req: NextRequest) {
@@ -43,6 +46,8 @@ export async function POST(req: NextRequest) {
   const id = req.cookies.get(cookie)?.value
   const v = id && uuid.test(id) ? id : randomUUID()
   if (data.question?.trim()) {
+    if (Object.keys(data).some((key) => !["question", "previous", "run"].includes(key)))
+      return reply({ error: "Unknown demo request" }, 400)
     if (v !== id || data.question.length > 350 || data.previous?.length > 350)
       return reply({ error: "Refresh the demo and use a shorter question." }, 400)
     const [events, sources] = await Promise.all([records(v), google()])
